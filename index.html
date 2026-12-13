@@ -15,7 +15,8 @@
 <script>
 (function(){
 /* Penghubung: ganti pangkalan data & alat Claude dengan Google Apps Script */
-function run(fn,...a){return window.__offRun?window.__offRun(fn,a):run0(fn,...a)}const EXEC='https://script.google.com/macros/s/AKfycbyDPjTHTwVPCfExcMTqfmKNyCXyQ_gJeeAuTrSPeX32sm2V_IfubydXJzNBsu5jMgdp/exec';const run0=(fn,...a)=>fetch(EXEC,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args:a}),redirect:'follow',cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('NetworkError HTTP '+r.status);return r.json()}).then(j=>{if(!j||!j.ok)throw new Error((j&&j.e)||'Ralat server');return j.r});
+window.__dbgL=[];function __dbg(fn,p){const t=Date.now();return p.then(r=>{__dbgL.push(fn+' OK '+(Date.now()-t)+'ms');return r},e=>{__dbgL.push(fn+' RALAT: '+(e&&e.message||e));throw e})}
+function run(fn,...a){return window.__offRun?window.__offRun(fn,a):run0(fn,...a)}const EXEC='https://script.google.com/macros/s/AKfycbyDPjTHTwVPCfExcMTqfmKNyCXyQ_gJeeAuTrSPeX32sm2V_IfubydXJzNBsu5jMgdp/exec';const run0=(fn,...a)=>__dbg(fn,fetch(EXEC,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args:a}),redirect:'follow',cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('NetworkError HTTP '+r.status);return r.json()}).then(j=>{if(!j||!j.ok)throw new Error((j&&j.e)||'Ralat server');return j.r}));
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
 let PIN=LS.get('pms_pin')||'';
 let UID=LS.get('pms_uid');if(!UID){UID='g_'+Math.random().toString(36).slice(2,12)+Date.now().toString(36);LS.set('pms_uid',UID)}
@@ -1456,5 +1457,7 @@ setupPad('sgPeng');setupPad('sgPene');setupPad('sgAdm');$('#rTarikh').value=toda
 }
 </script>
 <script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}</script>
+<script>(function(){const E=[];addEventListener('error',e=>E.push('JS: '+(e.message||'')+' @'+(e.lineno||'')));addEventListener('unhandledrejection',e=>E.push('P: '+((e.reason&&e.reason.message)||e.reason)));
+setTimeout(function chk(){const st=document.getElementById('status');if(!st)return;const t=st.textContent||'';if(/Menyambung ke pangkalan|Belum dapat|Menyambung semula/.test(t)){let d=document.getElementById('pmsDiag');if(!d){d=document.createElement('div');d.id='pmsDiag';d.style.cssText='margin-top:6px;font:12px monospace;color:#ffb4a8;white-space:pre-wrap;word-break:break-all';st.after(d)}d.textContent='Diagnosis: '+([].concat(window.__dbgL||[],E).slice(-6).join(' | ')||'tiada respons dari server')+' | online='+navigator.onLine}setTimeout(chk,4000)},12000)})();</script>
 </body>
 </html>
