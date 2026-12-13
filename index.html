@@ -1302,7 +1302,7 @@ fotoSheet=function(L){const u=L.url||URL.createObjectURL(L.blobs[0]),w=document.
     try{window.__itab&&window.__itab('gam')}catch(_){}
     CUR[TK]=x.id;delete SENT[TK];await window.__drafApply({t:x.t,ke:x.ke,v:x.v||{},s1:x.s1,s2:x.s2,f1:x.f1,k:x.k,sid:x.id});
     window.__drafs=(window.__drafs||[]).slice();ui();try{window.__nxDraw&&window.__nxDraw()}catch(_){}
-    toast('▶ Draf '+(x.lori||'')+' disambung. Teruskan langkah seterusnya.')}
+    toast('▶ Draf '+(x.lori||'')+' disambung. Teruskan langkah di bawah.');setTimeout(()=>{const n=document.getElementById('nxs');if(!n)return;const y=n.getBoundingClientRect().top+scrollY-12;scrollTo({top:y,behavior:'smooth'});try{n.animate([{boxShadow:'0 0 0 0 rgba(245,166,35,.95)'},{boxShadow:'0 0 0 16px rgba(245,166,35,0)'}],{duration:900,iterations:3})}catch(_){}},400)}
   /* langkah: draf mesti disiapkan dulu */
   const when=t=>{try{return new Date(t).toLocaleString('ms-MY',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}catch(e){return''}};
   window.__drafStep=()=>{const L=list();if(!L.length)return null;const x=L[0];
