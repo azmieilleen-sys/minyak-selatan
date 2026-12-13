@@ -1305,7 +1305,7 @@ fotoSheet=function(L){const u=L.url||URL.createObjectURL(L.blobs[0]),w=document.
     toast('▶ Draf '+(x.lori||'')+' disambung. Teruskan langkah di bawah.');setTimeout(()=>{const n=document.getElementById('nxs');if(!n)return;const y=n.getBoundingClientRect().top+scrollY-12;scrollTo({top:y,behavior:'smooth'});try{n.animate([{boxShadow:'0 0 0 0 rgba(245,166,35,.95)'},{boxShadow:'0 0 0 16px rgba(245,166,35,0)'}],{duration:900,iterations:3})}catch(_){}},400)}
   /* langkah: draf mesti disiapkan dulu */
   const when=t=>{try{return new Date(t).toLocaleString('ms-MY',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}catch(e){return''}};
-  window.__drafStep=()=>{const L=list();if(!L.length)return null;const x=L[0];
+  window.__drafStep=()=>{if(CUR[TK])return null;const L=list();if(!L.length)return null;const x=L[0];
     return['📂','Ada draf belum siap',(x.lori||'(tiada no. lori)')+(x.qty?' · '+x.qty+' L':'')+' · '+when(x.t)+(L.length>1?' (+'+(L.length-1)+' lagi)':'')+'. Sambung dan siapkan dulu sebelum langkah lain.','▶ Sambung draf',()=>resume(x)]};
   const SEL='#tripStart,#gPergi,#gTiba,#gPulang,#tripEnd,#tripCancel2,[data-nx],.camBtn,#rBtn,[data-it],#nextFill,.sgOpen,[data-wf],#isiMode [data-im],#segKe button,#rLori,#rQty,#rLok,#rPene';
   document.addEventListener('click',e=>{if(!list().length)return;const t=e.target.closest&&e.target.closest(SEL);if(!t)return;
