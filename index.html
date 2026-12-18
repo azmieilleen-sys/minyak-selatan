@@ -663,6 +663,11 @@ $('#fR').addEventListener('submit',async e=>{e.preventDefault();if(busy||!db)ret
   if(L&&$('#rQty').value==='')return toast('Isi baki sebenar dalam tangki (boleh 0)');
   if(!L&&qty<=0)return toast('Kuantiti mesti lebih dari 0');
   if(jenis==='keluar'&&!lr)return toast(bebas?'Taip ke mana minyak diisi, cth. TONG DRUM 200 LITER':'Taip no. lori');
+  /* amaran salah taip no. genset (semak dengan senarai Diesel Breakdown); tekan Hantar sekali lagi untuk teruskan */
+  try{if(jenis==='keluar'&&ke==='genset'&&lr&&Array.isArray(SITES)&&SITES.length){const K=x=>String(x||'').toUpperCase().replace(/[^A-Z0-9]/g,''),k=K(lr),L=[...new Set(SITES.map(x=>x.lori).filter(Boolean))];
+    if(!L.some(x=>K(x)===k)&&window.__loriOk!==k){const ed=(a,b)=>{const d=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[b.length]};
+      const near=L.map(x=>[x,ed(K(x),k)]).filter(x=>x[1]<=2).sort((a,b)=>a[1]-b[1])[0];window.__loriOk=k;
+      return toast('⚠️ '+lr+' tiada dalam senarai genset Diesel Breakdown.'+(near?' Maksud anda '+near[0]+'?':'')+' Semak semula, atau tekan Hantar sekali lagi untuk teruskan.')}}}catch(e){}
   if(jenis==='keluar'&&owner&&$('#rMeter').value==='')return toast('Isi bacaan meter');
   if(L){if(!$('#rPeng').value.trim())return toast('Isi nama pelapor');if(!pads.sgPeng.dirty)return toast('Tandatangan pelapor diperlukan')}
   else{if(!$('#rPeng').value.trim()||!$('#rPene').value.trim())return toast('Isi nama penyerah dan penerima');if(!pads.sgPeng.dirty||!pads.sgPene.dirty)return toast('Tandatangan penyerah dan penerima diperlukan')}
