@@ -1618,5 +1618,17 @@ window.XF=window.XF||(function(){
     return changed}
   return{sync,tkOf,MULA:XF_MULA,NAMA}})();
 </script>
+<script id="noAnim">
+/* tiada animasi: app lebih ringan dan tak lag */
+(function(){try{const st=document.createElement('style');st.id='noAnimCss';
+  st.textContent='*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}*{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}.aTruck,.aOk,.aCf,.bS,.bOk{display:none!important}';
+  document.head.appendChild(st);
+  const A=window.__anim;if(A)Object.keys(A).forEach(k=>{if(typeof A[k]==='function')A[k]=function(){}});
+  /* animasi yang masih degil (peraturan #id !important): matikan terus pada elemen itu */
+  const kill=()=>{try{document.getAnimations().forEach(a=>{const t=a.effect&&a.effect.target;if(t&&t.style){t.style.setProperty('animation','none','important');t.style.setProperty('transition','none','important')}try{a.cancel()}catch(_){}})}catch(_){}};
+  addEventListener('load',kill);setTimeout(kill,800);setInterval(kill,4000);
+  Element.prototype.animate=function(){return{cancel(){},finish(){},play(){},pause(){},reverse(){},finished:Promise.resolve(),onfinish:null}};
+}catch(e){}})();
+</script>
 </body>
 </html>
