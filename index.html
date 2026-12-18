@@ -645,7 +645,11 @@ async function commit(r,id,meterOverride,terimaOverride){const all=await allEnt(
     const z={id:'kosong-'+id,jenis:'pelarasan',qty:-mine.baki,tarikh:newE.tarikh,lokasi:'Tangki kosong — dilapor pekerja (minyak shot)',lori:'',meter:'',penyerah:r.penyerah||'',penerima:'',by:r.by,approvedAt:t1};
     list=[...list,z];c=chain(list);mine=c.out.find(o=>o.e.id===id);const z2=c.out.find(o=>o.e.id===z.id);const {id:_z,...zb}=z;await db.collection(P('entri')).doc(z.id).set({...zb,baki:z2.baki,beza:''})}
   const {id:_x,...body}=newE;await db.collection(P('entri')).doc(id).set({...body,baki:mine.baki,beza:mine.beza});
-  await restate(list.map(x=>x.id===id?{...x,baki:mine.baki,beza:mine.beza}:x))}
+  await restate(list.map(x=>x.id===id?{...x,baki:mine.baki,beza:mine.beza}:x));setTimeout(xfRun,50)}
+/* pindahan automatik: KELUAR ke tanker lain → MASUK dalam lejar tanker itu */
+async function xfRun(){try{if(!window.XF||!owner)return;const all=await allEnt();
+  const items=all.filter(e=>e.jenis==='keluar'&&window.XF.tkOf(e.lori)).map(e=>({sid:e.id,ke:e.lori,qty:has(e.sebenar)?num(e.sebenar):num(e.qty),tarikh:e.tarikh,at:e.approvedAt}));
+  const ch=await window.XF.sync(db,TK.toLowerCase(),items,TKS[TK].nama);if(ch&&ch.length)toast('Auto MASUK dikemas kini: '+ch.join(', '))}catch(e){}}
 const errMsg=e=>e?.code==='invalid_argument'?'Tiada kebenaran menulis. Minta Azmi jemput anda sebagai Editor.':e?.code==='quota_exceeded'?'Pangkalan data penuh.':'Gagal: '+(e?.message||'cuba lagi');
 
 /* hantar rekod */
@@ -721,7 +725,7 @@ $('#lejT').addEventListener('click',async e=>{const mk=e.target.closest('[data-m
   const b=e.target.closest('[data-del]');if(!b||!owner||busy)return;const id=b.dataset.del;
   if(armed!==id){armed=id;clearTimeout(armT);armT=setTimeout(()=>{armed=null;renderLejar()},5000);renderLejar();return}
   armed=null;clearTimeout(armT);busy=true;b.disabled=true;
-  try{const all=await allEnt(),rest=all.filter(x=>x.id!==id),del=all.find(x=>x.id===id);await db.collection(P('entri')).doc(id).delete();await restate(rest);
+  try{const all=await allEnt(),rest=all.filter(x=>x.id!==id),del=all.find(x=>x.id===id);await db.collection(P('entri')).doc(id).delete();await restate(rest);setTimeout(xfRun,50);
     if(del?.reqId&&reqs.some(r=>r.id===del.reqId))await db.doc(P('requests')+'/'+del.reqId).update({status:'rejected',sebab:'Dipadam oleh Azmi'});
     toast('Rekod dipadam. Baki dan beza dikira semula.');queueSync()}catch(err){toast(errMsg(err))}busy=false});
 
@@ -1487,5 +1491,42 @@ setupPad('sgPeng');setupPad('sgPene');setupPad('sgAdm');$('#rTarikh').value=toda
 setTimeout(function chk(){const st=document.getElementById('status');if(!st)return;const t=st.textContent||'';let d=document.getElementById('pmsDiag');if(/Menyambung ke pangkalan|Belum dapat|Menyambung semula|Ralat pangkalan/.test(t)){if(!d){d=document.createElement('div');d.id='pmsDiag';d.style.cssText='margin-top:6px;font:12px monospace;color:#ffb4a8;white-space:pre-wrap;word-break:break-all';st.after(d)}d.textContent='Diagnosis: '+([].concat(window.__dbgL||[],E).slice(-6).join(' | ')||'tiada respons dari server')+' | online='+navigator.onLine}else if(d)d.remove();setTimeout(chk,4000)},12000)})();</script>
 <script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}</script>
 <style id="noTruck">.aTruck,.bS:has(.tr){display:none!important}</style>
+<script id="xfLib">
+/* Pindahan minyak automatik antara sumber (WAE 4866 / Skid Tank) dan tanker.
+   Rekod KELUAR ke no. lori tanker → rekod MASUK automatik dalam lejar tanker itu.
+   Hanya rekod dibuat selepas XF_MULA dikira, supaya rekod lama tidak berganda. */
+window.XF=window.XF||(function(){
+  const XF_MULA='2026-12-18T07:00:00.000Z';
+  const TKX={WDK2678:'wdk',JJF6412:'jjf',JLR8543:'jlr',WAE4866:'wae'};
+  const NAMA={wdk:'WDK 2678',jjf:'JJF 6412',jlr:'JLR 8543',wae:'WAE 4866'};
+  const n=v=>{const x=Number(String(v??'').replace(/,/g,''));return Number.isFinite(x)?x:0};
+  const h=v=>!(v===''||v==null);
+  const tkOf=s=>TKX[String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'')]||'';
+  const sortE=a=>[...a].sort((x,y)=>String(x.tarikh).localeCompare(String(y.tarikh))||String(x.approvedAt).localeCompare(String(y.approvedAt)));
+  function chain(S,list){let b=n(S.bakiAwal),m=n(S.meterAwal);const out=[];for(const e of sortE(list)){let beza='';
+    if(e.jenis==='keluar'){const hasM=h(e.meter);const act=hasM?n(e.meter)-m:n(e.qty);const ded=Math.min(act,Math.max(0,b));const lebih=act-ded;b-=ded;beza=lebih>0?-lebih:(hasM?n(e.qty)-act:'');if(hasM)m=n(e.meter)}
+    else if(e.jenis==='pelarasan'){b=Math.max(0,b+n(e.qty));if(h(e.meter))m=n(e.meter)}
+    else{const act=h(e.terima)?n(e.terima):n(e.qty);b+=act;beza=n(e.qty)-act}
+    out.push({e,baki:b,beza})}return{out,baki:b,meter:m}}
+  const docs=s=>(s&&s.docs?s.docs:[]).map(d=>({id:d.id,...d.data()}));
+  let run=Promise.resolve();
+  /* items: [{sid,ke(no lori),qty,tarikh,at(ISO)}]; src: 'wae' | 'skid' ... */
+  function sync(db,src,items,label){run=run.then(()=>doSync(db,src,items,label)).catch(e=>{try{console.warn('XF',e)}catch(_){}});return run}
+  async function doSync(db,src,items,label){if(!db)return;const pre='auto-'+src+'-';let changed=[];
+    const want={};for(const it of items||[]){const tk=tkOf(it.ke);if(!tk||tk===src)continue;if(!(String(it.at||'')>=XF_MULA))continue;if(!(n(it.qty)>0))continue;(want[tk]=want[tk]||[]).push(it)}
+    for(const tk of ['wdk','jjf','jlr','wae']){if(tk===src)continue;
+      const col=tk+'_entri',all=docs(await db.collection(col).get());const mine=all.filter(e=>String(e.id).startsWith(pre));const W=want[tk]||[];let dirty=false;
+      for(const it of W){const id=pre+it.sid,cur=mine.find(e=>e.id===id);
+        const body={jenis:'masuk',qty:n(it.qty),terima:n(it.qty),tarikh:it.tarikh,lokasi:'Auto: diisi dari '+label,lori:'',meter:'',do:'AUTO',penyerah:'',penerima:'',sigPeng:'',sigPene:'',gambar:'',by:'auto',auto:true,src,srcId:it.sid,approvedAt:it.at};
+        if(!cur){await db.collection(col).doc(id).set({...body,baki:0,beza:''});all.push({id,...body});dirty=true}
+        else if(n(cur.qty)!==body.qty||String(cur.tarikh)!==String(body.tarikh)){await db.collection(col).doc(id).update({qty:body.qty,terima:body.terima,tarikh:body.tarikh});Object.assign(cur,{qty:body.qty,terima:body.terima,tarikh:body.tarikh});dirty=true}}
+      for(const e of mine){if(!W.some(it=>pre+it.sid===e.id)){await db.collection(col).doc(e.id).delete();const i=all.findIndex(x=>x.id===e.id);if(i>=0)all.splice(i,1);dirty=true}}
+      if(!dirty)continue;
+      const sd=await db.doc('tetapan/'+tk).get();const S=sd&&sd.exists?sd.data():{};const c=chain(S,all);
+      for(const {e,baki,beza} of c.out){if(n(e.baki)!==baki||String(e.beza??'')!==String(beza))await db.collection(col).doc(e.id).update({baki,beza})}
+      await db.doc('tetapan/'+tk).set({...S,baki:c.baki,meter:c.meter,updatedAt:new Date().toISOString()});changed.push(NAMA[tk])}
+    return changed}
+  return{sync,tkOf,MULA:XF_MULA,NAMA}})();
+</script>
 </body>
 </html>
