@@ -464,6 +464,8 @@ const TKS={
   JJF:{nama:'JJF 6412',sheet:'1L2c28xyIiOkmt8WYGVITTw4FlCupbMdNFI-EBoZQP_4',sids:SIDS_BARU},
   JLR:{nama:'JLR 8543',sheet:'1BT2QSjcXk0xTXKkCLnMd_WV6V75QZv_Xbe_y12igi3E',sids:SIDS_BARU},
   WAE:{nama:'WAE 4866',sheet:'18hSvb_6lGjXxjQ4ImUO3C7BpPKVrQlkL8TX50QCuEmg',sids:SIDS_BARU}};
+/* kapasiti penuh tangki (L) */
+const KAP={WDK:10920,JJF:3600,JLR:3000,WAE:8190};
 let TK='WDK';
 const P=n=>TK.toLowerCase()+'_'+n;         // koleksi ikut lori tangki: wdk_entri, jjf_lori, ...
 const SET=()=>'tetapan/'+TK.toLowerCase();
@@ -574,7 +576,9 @@ const lokOf=e=>e.jenis==='pelarasan'?('PELARASAN: '+(e.lokasi||'')):((e.lokasi||
 function renderTop(){$('#k-baki').textContent=fmt(set.baki);$('#k-meter').textContent=fmt(set.meter);
   const pm=perLori(thisMonth());$('#k-keluar').textContent=fmt(pm.reduce((s,o)=>s+o.jum,0));$('#k-lori').textContent=pm.length;
   const p=reqs.filter(r=>r.status==='pending').length;$('#k-pend').textContent=p;$('#nav-sahkan').innerHTML='Pengesahan'+(p?` <span class="n">${p}</span>`:'');$('#nav-urus').hidden=!owner;
-  const cap=Math.max(num(set.bakiAwal),...ent.map(e=>num(e.baki)),1);const pc=Math.max(0,Math.min(100,num(set.baki)/cap*100));$('#tankI').style.height=pc.toFixed(0)+'%';$('#tankP').textContent=pc.toFixed(0)+'%'}
+  const cap=KAP[TK]||Math.max(num(set.bakiAwal),...ent.map(e=>num(e.baki)),1);const pc=Math.max(0,Math.min(100,num(set.baki)/cap*100));$('#tankI').style.height=pc.toFixed(0)+'%';$('#tankP').textContent=pc.toFixed(0)+'%';
+  {let k=document.getElementById('kapInfo');if(!k){k=document.createElement('div');k.id='kapInfo';k.style.cssText='font:600 13px Archivo Narrow,sans-serif;margin-top:4px';const g=$('#k-baki');if(g&&g.parentNode)g.parentNode.appendChild(k)}
+   if(KAP[TK]){const low=pc<=20;k.innerHTML=low?'<span style="color:#ff9b94">⚠️ Bawah 20% daripada '+fmt(cap)+' L — perlu isi semula</span>':'<span style="color:#9fbad0">Penuh '+fmt(cap)+' L · boleh isi '+fmt(Math.max(0,cap-num(set.baki)))+' L</span>'}else k.textContent=''}}
 function loriOpts(sel){const v=sel.value;sel.innerHTML='<option value="">Semua lori</option>'+allPlates().map(p=>`<option value="${esc(p)}">${esc(p)}</option>`).join('');if([...sel.options].some(o=>o.value===v))sel.value=v}
 function renderLejar(){const fl=$('#fLori').value,fb=$('#fBulan').value;
   const rows=sortE(ent).filter(e=>(!fl||plat(e.lori)===fl)&&(!fb||String(e.tarikh).slice(0,7)===fb));
@@ -651,6 +655,7 @@ $('#fR').addEventListener('submit',async e=>{e.preventDefault();if(busy||!db)ret
   if(lraw&&!lr){$('#rLoriH').hidden=false;$('#rLori').focus();return toast(PLAT_ERR)}
   if(jenis==='masuk'&&!owner)return toast('Hanya admin boleh isi rekod Masuk');
   if(jenis==='masuk'&&!$('#rDo').value.trim())return toast('Isi No. D.O.');
+  if(jenis==='masuk'&&KAP[TK]&&num(set.baki)+qty>KAP[TK])toast('⚠️ Melebihi kapasiti penuh '+fmt(KAP[TK])+' L sebanyak '+fmt(num(set.baki)+qty-KAP[TK])+' L. Rekod tetap disimpan — admin akan buat pelarasan.');
   if(L&&$('#rQty').value==='')return toast('Isi baki sebenar dalam tangki (boleh 0)');
   if(!L&&qty<=0)return toast('Kuantiti mesti lebih dari 0');
   if(jenis==='keluar'&&!lr)return toast(bebas?'Taip ke mana minyak diisi, cth. TONG DRUM 200 LITER':'Taip no. lori');
