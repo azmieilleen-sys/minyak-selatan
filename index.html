@@ -1486,5 +1486,6 @@ setupPad('sgPeng');setupPad('sgPene');setupPad('sgAdm');$('#rTarikh').value=toda
 <script>(function(){const E=[];addEventListener('error',e=>E.push('JS: '+(e.message||'')+' @'+(e.lineno||'')));addEventListener('unhandledrejection',e=>E.push('P: '+((e.reason&&e.reason.message)||e.reason)));
 setTimeout(function chk(){const st=document.getElementById('status');if(!st)return;const t=st.textContent||'';let d=document.getElementById('pmsDiag');if(/Menyambung ke pangkalan|Belum dapat|Menyambung semula|Ralat pangkalan/.test(t)){if(!d){d=document.createElement('div');d.id='pmsDiag';d.style.cssText='margin-top:6px;font:12px monospace;color:#ffb4a8;white-space:pre-wrap;word-break:break-all';st.after(d)}d.textContent='Diagnosis: '+([].concat(window.__dbgL||[],E).slice(-6).join(' | ')||'tiada respons dari server')+' | online='+navigator.onLine}else if(d)d.remove();setTimeout(chk,4000)},12000)})();</script>
 <script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}</script>
+<style id="noTruck">.aTruck,.bS:has(.tr){display:none!important}</style>
 </body>
 </html>
