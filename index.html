@@ -1489,6 +1489,7 @@ setupPad('sgPeng');setupPad('sgPene');setupPad('sgAdm');$('#rTarikh').value=toda
     unsubs.push(db.collection(P('requests')).orderBy('createdAt','desc').limit(300).onSnapshot(s=>{if(g!==gen)return;reqs=map(s);ready(s);renderAll();loadNames(reqs.map(r=>r.by))},fail));};
   db.doc('tetapan/pengeluar').onSnapshot(s=>{if(s.exists)adm={...adm,...s.data()};renderAdm()},()=>{});
   listen();renderAll();
+  setTimeout(()=>{try{xfRun()}catch(e){}},6000);
 })();
 }
 </script>
@@ -1526,10 +1527,11 @@ window.XF=window.XF||(function(){
         if(!cur){await db.collection(col).doc(id).set({...body,baki:0,beza:''});all.push({id,...body});dirty=true}
         else if(n(cur.qty)!==body.qty||String(cur.tarikh)!==String(body.tarikh)){await db.collection(col).doc(id).update({qty:body.qty,terima:body.terima,tarikh:body.tarikh});Object.assign(cur,{qty:body.qty,terima:body.terima,tarikh:body.tarikh});dirty=true}}
       for(const e of mine){if(!W.some(it=>pre+it.sid===e.id)){await db.collection(col).doc(e.id).delete();const i=all.findIndex(x=>x.id===e.id);if(i>=0)all.splice(i,1);dirty=true}}
-      if(!dirty)continue;
+      /* kira semula juga bila tiada perubahan, supaya baki yang tersangkut (cth. proses terhenti separuh jalan) dibetulkan sendiri */
+      if(!dirty&&!W.length&&!mine.length)continue;
       const sd=await db.doc('tetapan/'+tk).get();const S=sd&&sd.exists?sd.data():{};const c=chain(S,all);
-      for(const {e,baki,beza} of c.out){if(n(e.baki)!==baki||String(e.beza??'')!==String(beza))await db.collection(col).doc(e.id).update({baki,beza})}
-      await db.doc('tetapan/'+tk).set({...S,baki:c.baki,meter:c.meter,updatedAt:new Date().toISOString()});changed.push(NAMA[tk])}
+      for(const {e,baki,beza} of c.out){if(n(e.baki)!==baki||String(e.beza??'')!==String(beza)){await db.collection(col).doc(e.id).update({baki,beza});dirty=true}}
+      if(dirty||n(S.baki)!==c.baki||n(S.meter)!==c.meter){await db.doc('tetapan/'+tk).set({...S,baki:c.baki,meter:c.meter,updatedAt:new Date().toISOString()});changed.push(NAMA[tk])}}
     return changed}
   return{sync,tkOf,MULA:XF_MULA,NAMA}})();
 </script>
