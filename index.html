@@ -1523,7 +1523,7 @@ setupPad('sgPeng');setupPad('sgPene');setupPad('sgAdm');$('#rTarikh').value=toda
       if(k==='tiada'){t.hidden=true;$('#sgWhy').hidden=false;$('#sgTx').focus();return}
       if(k==='ok'){const sb=$('#sgTx').value.trim();if(sb.length<3){toast('Tulis sebab dulu');return}t.disabled=true;
         try{const ent={site:s.L.ke||'',masa:new Date().toISOString(),sebab:sb.slice(0,200)};s.a.tiadaIsi=[...(s.a.tiadaIsi||[]),ent];
-          await db.doc(P('trip')+'/'+s.a.id).update({tiadaIsi:s.a.tiadaIsi});tutup();toast('Sebab disimpan.');setTimeout(()=>{const b=btn&&btn.isConnected?btn:document.querySelector('#'+(btn&&btn.id||'gPulang'));b&&b.click()},150)}
+          await db.doc(P('trip')+'/'+s.a.id).update({tiadaIsi:s.a.tiadaIsi});tutup();toast('Sebab disimpan. Sekarang boleh bergerak.');if(btn)setTimeout(()=>{const b=btn.isConnected?btn:document.querySelector('#'+btn.id);b&&b.click()},150);else setTimeout(()=>{try{window.__tidyTrip&&window.__tidyTrip()}catch(_){}},100)}
         catch(err){t.disabled=false;toast('Gagal simpan: '+(err&&err.message||'cuba lagi'))}}});
     document.body.appendChild(w)}
   const css=document.createElement('style');css.textContent='#sgPan{position:fixed;inset:0;z-index:100003;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}#sgPan>div{background:#fff;color:#0b1520;width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:18px 16px 26px;font-family:system-ui,sans-serif}#sgPan h3{margin:0 0 6px;font:900 21px system-ui}#sgPan p{margin:0 0 12px;font-size:15px;line-height:1.45}#sgPan .sgB{display:block;width:100%;min-height:50px;margin-top:8px;border:1px solid #cfd6de;border-radius:14px;background:#fff;color:#0b1520;font:800 16px system-ui}#sgPan .sgY{background:#ffc233;border-color:#ffc233}#sgPan .sgL{border:0;background:transparent;color:#5b6773}#sgPan label{display:block;margin-top:12px;font:700 13px system-ui;color:#5b6773}#sgPan textarea{width:100%;box-sizing:border-box;margin-top:4px;border:1px solid #cfd6de;border-radius:12px;padding:10px;font:16px system-ui;color:#0b1520;background:#fff}';
@@ -1532,6 +1532,42 @@ setupPad('sgPeng');setupPad('sgPene');setupPad('sgAdm');$('#rTarikh').value=toda
   let okAt='';try{const W=document.getElementById('waBox');if(W)new MutationObserver(()=>{if(!W.hidden){const a=act(),gs=a&&a.gerak||[],L=gs[gs.length-1];if(L&&L.jenis==='tiba')okAt=String(L.masa)}}).observe(W,{attributes:true,attributeFilter:['hidden']})}catch(_){}
   /* laporan penghantaran: tunjuk site yang tiada pengisian dan sebabnya */
   try{const _tt=tripText;tripText=function(t){let x=_tt(t);const n=(t&&t.tiadaIsi)||[];if(n.length)x+='\n\n*TIADA PENGISIAN DI SITE*\n'+n.map(o=>'- '+String(o.site||'-').toUpperCase()+' : '+o.sebab).join('\n');return x}}catch(_){}
+  window.__sgPanel=btn=>{const s=semak();if(s)panel(s,btn||null)};
+  /* ===== paparkan butang yang berkaitan sahaja (pekerja), supaya tak tersalah tekan ===== */
+  (function(){
+    const cs=document.createElement('style');cs.textContent='#tripBox .acts button,#tripBox #gPergi,#tripBox #gTiba,#tripBox #gPulang{min-height:56px;font-size:17px;font-weight:800;flex:1 1 100%}#tripBox .sgOnly{display:block}#sgNote{margin-top:12px;border:2px solid #ffc233;border-radius:14px;padding:12px;background:color-mix(in srgb,#ffc233 14%,transparent)}#sgNote b{display:block;font-size:16px;margin-bottom:4px}#sgNote button{display:block;width:100%;margin-top:8px;min-height:54px;border-radius:12px;font:800 16px system-ui}#sgNote .y{background:#ffc233;color:#0b1520;border:0}#sgNote .l{background:transparent;border:1px solid var(--line,#cfd6de);color:inherit;min-height:44px;font-size:14px;font-weight:700}#sgMore{margin-top:10px;background:transparent;border:0;color:var(--mut,#7b8794);font:700 13px system-ui;text-decoration:underline;min-height:36px}';
+    document.head.appendChild(cs);
+    let more=false;
+    const el=id=>document.getElementById(id);
+    const vis=(e,on)=>{if(e)e.hidden=!on};
+    function tidy(){try{if(typeof owner!=='undefined'&&owner)return;const box=el('tripBox');if(!box)return;const a=act();
+      const old=el('sgNote');if(!a){old&&old.remove();return}
+      const gs=a.gerak||[],L=gs[gs.length-1],j=L?L.jenis:'';const sp=el('gPergi'),row=sp&&sp.closest('.row');
+      const belum=j==='tiba'?semak():null;
+      /* bergerak ke site: hanya bila di yard (belum keluar) atau di site yang dah siap */
+      vis(row,(!j||j==='tibaYard')||(j==='tiba'&&!belum));vis(sp,(!j||j==='tibaYard')||(j==='tiba'&&!belum));
+      vis(el('gTiba'),j==='pergi');
+      const gp=el('gPulang');vis(gp,j==='tiba'&&!belum);if(gp&&gp.parentElement&&gp.parentElement.classList.contains('acts'))gp.parentElement.hidden=!(j==='tiba'&&!belum);
+      /* Tiba di yard: hanya bila dalam perjalanan pulang */
+      vis(el('tripEnd'),j==='pulang');
+      /* padam trip: hanya sebelum bergerak dari yard */
+      vis(el('tripCancel2'),!j);
+      vis(el('tripPrev'),more);vis(el('tripEdit'),more);
+      if(!el('sgMore')){const ac=el('tripEnd')&&el('tripEnd').parentElement;if(ac){const m=document.createElement('button');m.type='button';m.id='sgMore';ac.after(m);m.onclick=()=>{more=!more;tidy()}}}
+      const mb=el('sgMore');if(mb)mb.textContent=more?'▲ Sembunyi pilihan lain':'⋯ Pilihan lain (laporan sementara, ubah butiran)';
+      /* nota di site bila pengisian belum siap */
+      if(belum){const host=row||gp;let n=old;if(!n){n=document.createElement('div');n.id='sgNote';(host&&host.parentElement?host.parentElement:box).insertBefore(n,host||null)}
+        const site=esc(String(L.ke||'').toUpperCase());const h=belum.why==='sedang'
+          ?'<b>⛽ Siapkan pengisian di '+site+'</b>Hantar rekod pengisian dulu. Butang bergerak akan keluar selepas rekod dihantar.<button type="button" class="y" data-sgn="isi">▶ Teruskan pengisian</button><button type="button" class="l" data-sgn="p">Tersalah tekan / tiada pengisian</button>'
+          :'<b>⛽ Isi minyak di '+site+'</b>Butang bergerak akan keluar selepas rekod pengisian dihantar.<button type="button" class="y" data-sgn="isi">▶ Isi minyak sekarang</button><button type="button" class="l" data-sgn="p">Tiada pengisian di site ini</button>';
+        if(n.dataset.h!==h){n.innerHTML=h;n.dataset.h=h}}
+      else old&&old.remove()}catch(e){}}
+    window.__tidyTrip=tidy;
+    document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-sgn]');if(!t)return;if(t.dataset.sgn==='isi')pergiIsi();else window.__sgPanel(null)});
+    try{const _r=renderTrip;renderTrip=function(){_r.apply(this,arguments);tidy()}}catch(_){}
+    ['input','change'].forEach(ev=>document.addEventListener(ev,()=>setTimeout(tidy,50),true));
+    setInterval(tidy,1500);setTimeout(tidy,500);
+  })();
   window.__siteBelumSiap=semak;
   window.__sgTrip=()=>{const a=act();return a?{g:(a.gerak||[]).map(x=>x.jenis).join(','),t:a.tiadaIsi||[]}:null};
   window.addEventListener('click',e=>{if(typeof owner!=='undefined'&&owner)return;const b=e.target.closest&&e.target.closest('#gPulang,#gPergi,#tripEnd,[data-nx]');if(!b)return;
