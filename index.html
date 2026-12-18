@@ -1484,7 +1484,7 @@ setupPad('sgPeng');setupPad('sgPene');setupPad('sgAdm');$('#rTarikh').value=toda
     unsubs.push(db.doc(SET()).onSnapshot(s=>{if(g!==gen)return;if(s.exists)set={...set,...s.data()};ready(s);renderAll()},fail));
     unsubs.push(db.doc('tetapan/site').onSnapshot(s=>{if(g!==gen)return;SITES=s.exists?((s.data()||{}).list||[]):[];refreshChips()},()=>{}));
     unsubs.push(db.collection(P('lori')).onSnapshot(s=>{if(g!==gen)return;lori=map(s).map(l=>({...l,plat:plat(l.plat)}));ready(s);renderAll()},fail));
-    unsubs.push(db.collection(P('entri')).orderBy('approvedAt','desc').limit(1000).onSnapshot(s=>{if(g!==gen)return;ent=map(s);ready(s);renderAll();loadNames(ent.map(e=>e.by))},fail));
+    unsubs.push(db.collection(P('entri')).orderBy('approvedAt','desc').limit(owner?1000:300).onSnapshot(s=>{if(g!==gen)return;ent=map(s);ready(s);renderAll();loadNames(ent.map(e=>e.by))},fail));
     unsubs.push(db.collection(P('trip')).orderBy('mula','desc').limit(50).onSnapshot(s=>{if(g!==gen)return;{const all=map(s);window.__drafs=all.filter(t=>t.status==='draf');trips=all.filter(t=>t.status!=='draf'&&t.status!=='draf_siap')}renderAll();try{window.__drafUI&&window.__drafUI()}catch(e){}},fail));
     unsubs.push(db.collection(P('requests')).orderBy('createdAt','desc').limit(300).onSnapshot(s=>{if(g!==gen)return;reqs=map(s);ready(s);renderAll();loadNames(reqs.map(r=>r.by))},fail));};
   db.doc('tetapan/pengeluar').onSnapshot(s=>{if(s.exists)adm={...adm,...s.data()};renderAdm()},()=>{});
