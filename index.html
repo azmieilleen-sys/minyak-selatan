@@ -1491,6 +1491,53 @@ setupPad('sgPeng');setupPad('sgPene');setupPad('sgAdm');$('#rTarikh').value=toda
   listen();renderAll();
   setTimeout(()=>{try{xfRun()}catch(e){}},6000);
 })();
+
+/* Selagi pengisian di site belum siap, pekerja tidak boleh Bergerak pulang / ke site lain / Tiba di yard.
+   Jika memang tiada pengisian di site itu (tersalah tekan), pekerja mesti tulis sebab; sebab disimpan dalam trip. */
+(function(){
+  const act=()=>{try{return myTrips().find(t=>t.status==='jalan')}catch(e){return null}};
+  const val=id=>{const e=document.getElementById(id);return e?String(e.value||'').trim():''};
+  function sedangIsi(){try{return !!(fotoSblm||fotoFile||val('rQty')||val('rMeter')||val('rSebenar')||(pads.sgPeng&&pads.sgPeng.dirty)||(pads.sgPene&&pads.sgPene.dirty))}catch(e){return false}}
+  function semak(){const a=act();if(!a)return null;const gs=a.gerak||[],L=gs[gs.length-1];if(!L||L.jenis!=='tiba')return null;
+    if(sedangIsi())return{a,L,why:'sedang'};
+    let siap=false;try{siap=tripItems(a).some(r=>String(r.createdAt)>String(L.masa))}catch(e){}
+    if(okAt===String(L.masa))siap=true;
+    const dilepas=(a.tiadaIsi||[]).some(x=>x&&x.site===L.ke&&String(x.masa)>=String(L.masa));
+    return siap||dilepas?null:{a,L,why:'tiada'}}
+  function tutup(){const o=document.getElementById('sgPan');o&&o.remove()}
+  function pergiIsi(){tutup();try{window.__itab&&window.__itab('gam')}catch(_){}const n=document.getElementById('nxs')||document.getElementById('fR');n&&n.scrollIntoView({behavior:'smooth',block:'start'})}
+  function batalIsi(){try{['#rQty','#rLok','#rMeter','#rLori','#rTerima','#rSebenar','#rDo','#rPene'].forEach(q=>{const e=$(q);if(e)e.value=''});$('#rLoriH').hidden=true;$('#rKosong').checked=false;pads.sgPeng.clear();pads.sgPene.clear()}catch(_){}
+    fotoFile=null;fotoSblm=null;['#rFoto','#rFoto1','#rFotoc','#rFoto1c'].forEach(q=>{const e=$(q);if(e)e.value=''});['#rFotoP','#rFotoP1'].forEach(q=>{const e=$(q);if(e)e.hidden=true});
+    try{window.__drafClear&&window.__drafClear()}catch(_){}try{updCaps()}catch(_){}try{window.__nxDraw&&window.__nxDraw()}catch(_){}}
+  function panel(s,btn){tutup();const w=document.createElement('div');w.id='sgPan';const site=String(s.L.ke||'site').toUpperCase();
+    w.innerHTML='<div><h3>'+(s.why==='sedang'?'⛽ Pengisian belum siap':'⛽ Belum ada rekod pengisian')+'</h3><p>'+(s.why==='sedang'
+      ?'Anda sedang isi minyak di <b>'+esc(site)+'</b> tapi rekod belum dihantar. Siapkan dan hantar rekod dulu sebelum bergerak.'
+      :'Anda di <b>'+esc(site)+'</b> tapi belum hantar rekod pengisian minyak. Isi dulu sebelum bergerak.')+'</p>'
+      +'<button type="button" class="sgB sgY" data-sg="isi">▶ '+(s.why==='sedang'?'Teruskan pengisian':'Isi minyak sekarang')+'</button>'
+      +(s.why==='sedang'?'<button type="button" class="sgB" data-sg="batal">🗑️ Tersalah tekan — batal pengisian ini</button>'
+        :'<button type="button" class="sgB" data-sg="tiada">Tiada pengisian di site ini</button><div id="sgWhy" hidden><label>Sebab tiada pengisian (wajib)</label><textarea id="sgTx" rows="2" placeholder="Contoh: genset penuh / tersalah tekan tiba"></textarea><button type="button" class="sgB sgY" data-sg="ok">Simpan sebab &amp; teruskan</button></div>')
+      +'<button type="button" class="sgB sgL" data-sg="x">Tutup</button></div>';
+    w.addEventListener('click',async e=>{const t=e.target.closest('[data-sg]');if(!t){if(e.target===w)tutup();return}const k=t.dataset.sg;
+      if(k==='x')return tutup();if(k==='isi')return pergiIsi();
+      if(k==='batal'){if(t.dataset.arm!=='1'){t.dataset.arm='1';t.textContent='Pasti batal? Data pengisian ini akan dibuang';return}batalIsi();tutup();toast('Pengisian dibatalkan.');return}
+      if(k==='tiada'){t.hidden=true;$('#sgWhy').hidden=false;$('#sgTx').focus();return}
+      if(k==='ok'){const sb=$('#sgTx').value.trim();if(sb.length<3){toast('Tulis sebab dulu');return}t.disabled=true;
+        try{const ent={site:s.L.ke||'',masa:new Date().toISOString(),sebab:sb.slice(0,200)};s.a.tiadaIsi=[...(s.a.tiadaIsi||[]),ent];
+          await db.doc(P('trip')+'/'+s.a.id).update({tiadaIsi:s.a.tiadaIsi});tutup();toast('Sebab disimpan.');setTimeout(()=>{const b=btn&&btn.isConnected?btn:document.querySelector('#'+(btn&&btn.id||'gPulang'));b&&b.click()},150)}
+        catch(err){t.disabled=false;toast('Gagal simpan: '+(err&&err.message||'cuba lagi'))}}});
+    document.body.appendChild(w)}
+  const css=document.createElement('style');css.textContent='#sgPan{position:fixed;inset:0;z-index:100003;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}#sgPan>div{background:#fff;color:#0b1520;width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:18px 16px 26px;font-family:system-ui,sans-serif}#sgPan h3{margin:0 0 6px;font:900 21px system-ui}#sgPan p{margin:0 0 12px;font-size:15px;line-height:1.45}#sgPan .sgB{display:block;width:100%;min-height:50px;margin-top:8px;border:1px solid #cfd6de;border-radius:14px;background:#fff;color:#0b1520;font:800 16px system-ui}#sgPan .sgY{background:#ffc233;border-color:#ffc233}#sgPan .sgL{border:0;background:transparent;color:#5b6773}#sgPan label{display:block;margin-top:12px;font:700 13px system-ui;color:#5b6773}#sgPan textarea{width:100%;box-sizing:border-box;margin-top:4px;border:1px solid #cfd6de;border-radius:12px;padding:10px;font:16px system-ui;color:#0b1520;background:#fff}';
+  document.head.appendChild(css);
+  /* rekod berjaya dihantar (kotak WhatsApp muncul) = pengisian di site ini dah siap, walaupun server belum balas */
+  let okAt='';try{const W=document.getElementById('waBox');if(W)new MutationObserver(()=>{if(!W.hidden){const a=act(),gs=a&&a.gerak||[],L=gs[gs.length-1];if(L&&L.jenis==='tiba')okAt=String(L.masa)}}).observe(W,{attributes:true,attributeFilter:['hidden']})}catch(_){}
+  /* laporan penghantaran: tunjuk site yang tiada pengisian dan sebabnya */
+  try{const _tt=tripText;tripText=function(t){let x=_tt(t);const n=(t&&t.tiadaIsi)||[];if(n.length)x+='\n\n*TIADA PENGISIAN DI SITE*\n'+n.map(o=>'- '+String(o.site||'-').toUpperCase()+' : '+o.sebab).join('\n');return x}}catch(_){}
+  window.__siteBelumSiap=semak;
+  window.__sgTrip=()=>{const a=act();return a?{g:(a.gerak||[]).map(x=>x.jenis).join(','),t:a.tiadaIsi||[]}:null};
+  window.addEventListener('click',e=>{if(typeof owner!=='undefined'&&owner)return;const b=e.target.closest&&e.target.closest('#gPulang,#gPergi,#tripEnd,[data-nx]');if(!b)return;
+    const s=semak();if(!s)return;e.preventDefault();e.stopImmediatePropagation();panel(s,b)},true);
+})();
+
 }
 </script>
 <script>(function(){const E=[];addEventListener('error',e=>E.push('JS: '+(e.message||'')+' @'+(e.lineno||'')));addEventListener('unhandledrejection',e=>E.push('P: '+((e.reason&&e.reason.message)||e.reason)));
