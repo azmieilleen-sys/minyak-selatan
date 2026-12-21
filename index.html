@@ -1260,11 +1260,12 @@ fotoSheet=function(L){const u=L.url||URL.createObjectURL(L.blobs[0]),w=document.
 
 /* kad langkah tetap di atas; butang luncur ke tempat */
 (function(){const X=document.getElementById('nxs'),V=document.getElementById('v-isi');if(!X||!V)return;
-  const upd=()=>{const r=X.getBoundingClientRect();const st=r.top<=8&&V.getBoundingClientRect().top<0;X.classList.toggle('stuck',st);V.style.setProperty('--stkH',(X.hidden?0:Math.round(X.offsetHeight+12))+'px')};
+  /* ikut versi admin: kad langkah ikut skrol biasa, tidak melekat dan tidak mengecil (elak berkelip bila papan kekunci dibuka) */
+  const upd=()=>{X.classList.remove('stuck');V.style.setProperty('--stkH','0px')};
   addEventListener('scroll',upd,{passive:true});new ResizeObserver(upd).observe(X);setInterval(upd,800);upd();
   /* skrol lembut ke sasaran */
   const old=Element.prototype.scrollIntoView;
-  window.__slideTo=el=>{if(!el)return;const top=el.getBoundingClientRect().top+scrollY-(X.offsetHeight+90);scrollTo({top:Math.max(0,top),behavior:'smooth'})};
+  window.__slideTo=el=>{if(!el)return;const top=el.getBoundingClientRect().top+scrollY-90;scrollTo({top:Math.max(0,top),behavior:'smooth'})};
   $('#nxsB').addEventListener('click',()=>setTimeout(()=>{const a=document.activeElement;if(a&&a!==document.body&&V.contains(a))window.__slideTo(a)},350));
 })();
 
@@ -1601,7 +1602,9 @@ setupPad('sgPeng');setupPad('sgPene');setupPad('sgAdm');$('#rTarikh').value=toda
 <script>(function(){const E=[];addEventListener('error',e=>E.push('JS: '+(e.message||'')+' @'+(e.lineno||'')));addEventListener('unhandledrejection',e=>E.push('P: '+((e.reason&&e.reason.message)||e.reason)));
 setTimeout(function chk(){const st=document.getElementById('status');if(!st)return;const t=st.textContent||'';let d=document.getElementById('pmsDiag');if(/Menyambung ke pangkalan|Belum dapat|Menyambung semula|Ralat pangkalan/.test(t)){if(!d){d=document.createElement('div');d.id='pmsDiag';d.style.cssText='margin-top:6px;font:12px monospace;color:#ffb4a8;white-space:pre-wrap;word-break:break-all';st.after(d)}d.textContent='Diagnosis: '+([].concat(window.__dbgL||[],E).slice(-6).join(' | ')||'tiada respons dari server')+' | online='+navigator.onLine}else if(d)d.remove();setTimeout(chk,4000)},12000)})();</script>
 <script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}</script>
-<style id="noTruck">.aTruck,.bS:has(.tr){display:none!important}</style>
+<style id="noTruck">.aTruck,.bS:has(.tr){display:none!important}
+.nxs,body.lap .nxs{position:relative!important;top:auto!important}
+</style>
 <script id="xfLib">
 /* Pindahan minyak automatik antara sumber (WAE 4866 / Skid Tank) dan tanker.
    Rekod KELUAR ke no. lori tanker → rekod MASUK automatik dalam lejar tanker itu.
