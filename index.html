@@ -1366,9 +1366,9 @@ fotoSheet=function(L){const u=L.url||URL.createObjectURL(L.blobs[0]),w=document.
   window.__drafStep=()=>{if(CUR[TK])return null;const L=list();if(!L.length)return null;const x=L[0];
     return['📂','Ada draf belum siap',(x.lori||'(tiada no. lori)')+(x.qty?' · '+x.qty+' L':'')+' · '+when(x.t)+(L.length>1?' (+'+(L.length-1)+' lagi)':'')+'. Sambung dan siapkan dulu sebelum langkah lain.','▶ Sambung draf',()=>resume(x)]};
   const SEL='#tripStart,#gPergi,#gTiba,#gPulang,#tripEnd,#tripCancel2,[data-nx],.camBtn,#rBtn,[data-it],#nextFill,.sgOpen,[data-wf],#isiMode [data-im],#segKe button,#rLori,#rQty,#rLok,#rPene';
-  document.addEventListener('click',e=>{if(!list().length)return;const t=e.target.closest&&e.target.closest(SEL);if(!t)return;
+  document.addEventListener('click',e=>{if(CUR[TK]||!list().length)return;const t=e.target.closest&&e.target.closest(SEL);if(!t)return;
     e.preventDefault();e.stopImmediatePropagation();toast('📂 Siapkan draf dulu: tekan ▶ Sambung draf');const X=document.getElementById('nxs');if(X){X.scrollIntoView({block:'start',behavior:'smooth'});X.classList.remove('shake');void X.offsetWidth;X.classList.add('shake')}},true);
-  document.addEventListener('focusin',e=>{if(list().length&&e.target&&e.target.closest&&e.target.closest('#fR input,#fR textarea')){e.target.blur()}},true);
+  document.addEventListener('focusin',e=>{if(!CUR[TK]&&list().length&&e.target&&e.target.closest&&e.target.closest('#fR input,#fR textarea')){e.target.blur()}},true);
   /* butang */
   const css=document.createElement('style');css.textContent='#drafBtn{position:fixed;left:12px;bottom:14px;z-index:9990;border:0;border-radius:999px;padding:11px 16px;font:900 15px system-ui,sans-serif;background:#0b1520;color:#ffc233;box-shadow:0 8px 22px rgba(0,0,0,.35)}#drafBtn b{display:inline-block;min-width:20px;margin-left:6px;padding:1px 6px;border-radius:999px;background:#ef4444;color:#fff;font-size:12px}#drafBtn.has b{animation:aBob 1.4s ease-in-out infinite}'
     +'#drafPan{position:fixed;inset:0;z-index:100002;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}#drafPan>div{background:#fff;color:#0b1520;width:100%;max-width:520px;max-height:86vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px 26px;font-family:system-ui,sans-serif;animation:aIn .25s ease-out}'
