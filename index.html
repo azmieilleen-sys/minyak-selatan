@@ -640,7 +640,7 @@ async function restate(list){const c=chain(list);for(const {e,baki,beza} of c.ou
 async function commit(r,id,meterOverride,terimaOverride){const all=await allEnt();const isLap=r.jenis==='semakan';
   const newE={id,jenis:isLap?'pelarasan':r.jenis,qty:isLap?num(r.qty)-chain(all).baki:num(r.qty),tarikh:r.tarikh,lokasi:r.lokasi||'',lori:plat(r.lori),
     meter:isLap?'':r.jenis==='keluar'?(meterOverride??(has(r.meter)?num(r.meter):num(set.meter)+(has(r.sebenar)?num(r.sebenar):num(r.qty)))):'',kosong:!!r.kosong,ke:r.ke||'',do:r.do||'',sebenar:r.sebenar??'',
-    terima:r.jenis==='masuk'?(terimaOverride??(has(r.terima)?num(r.terima):'')):'',penyerah:r.penyerah||'',penerima:r.penerima||'',sigPeng:okSig(r.sigPeng)?r.sigPeng:'',sigPene:okSig(r.sigPene)?r.sigPene:'',gambar:okImg(r.gambar)?r.gambar:'',gambarSblm:okImg(r.gambarSblm)?r.gambarSblm:'',capSblm:r.capSblm||'',capSlps:r.capSlps||'',by:r.by,approvedAt:new Date().toISOString(),reqId:id};
+    terima:r.jenis==='masuk'?(terimaOverride??(has(r.terima)?num(r.terima):'')):'',penyerah:r.penyerah||'',penerima:r.penerima||'',sigPeng:okSig(r.sigPeng)?r.sigPeng:'',sigPene:okSig(r.sigPene)?r.sigPene:'',gambar:okImg(r.gambar)?r.gambar:'',gambarSblm:okImg(r.gambarSblm)?r.gambarSblm:'',capSblm:r.capSblm||'',capSlps:r.capSlps||'',by:r.by,approvedAt:new Date().toISOString(),reqId:id,...(r.doNo&&r.jenis==='keluar'?{doNo:r.doNo}:{})};
   let list=[...all,newE],c=chain(list),mine=c.out.find(o=>o.e.id===id);
   if(r.kosong&&mine.baki!==0){const t1=new Date(Date.parse(newE.approvedAt)+1).toISOString();
     const z={id:'kosong-'+id,jenis:'pelarasan',qty:-mine.baki,tarikh:newE.tarikh,lokasi:'Tangki kosong — dilapor pekerja (minyak shot)',lori:'',meter:'',penyerah:r.penyerah||'',penerima:'',by:r.by,approvedAt:t1};
