@@ -1167,7 +1167,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
     if(done)return['→','Seterusnya: '+(nx?'ke '+nx:'pulang ke yard'),nx?'Masih ada site dalam senarai.':'Semua site dah siap.',nx?'🚚 Ke '+nx:'🏠 Pulang ke yard',()=>{const b=document.querySelector(nx?'[data-nx=site]':'[data-nx=yard]');if(b)b.click()}];
     const f=fillSteps(3);return f}
   /* kunci: hanya langkah semasa boleh ditekan */
-  const ACT=['tripStart','gPergi','gTiba','gPulang','tripEnd'];let LK={on:false,tab:'',ok:new Set(),mod:false,msg:''};
+  const ACT=['tripStart','gPergi','gTiba','gPulang','tripEnd'],FORM=['rQty','rMeter','rTerima','rPeng','rPene','sgPeng','sgPene'],AKHIR=['rBtn','rFotoL'];let LK={on:false,tab:'',ok:new Set(),mod:false,msg:''};
   function kunci(st){const L={on:false,tab:'',ok:new Set(),mod:false,msg:''};
     if(st&&st[0]!=='✓'&&typeof st[4]==='function'){const src=String(st[4]);L.on=true;
       const m=src.match(/tab\('(\w+)'\)/);L.tab=m?m[1]:'';
@@ -1177,7 +1177,12 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
     LK=L;
     document.querySelectorAll('#itabs [data-it]').forEach(b=>b.classList.toggle('lk',L.on&&!!L.tab&&b.dataset.it!==L.tab));
     ACT.forEach(id=>{const e=document.getElementById(id);if(e)e.classList.toggle('lk',L.on&&!L.ok.has(id))});
-    document.querySelectorAll('[data-im],#seg button').forEach(b=>b.classList.toggle('lk',L.on&&L.mod))}
+    document.querySelectorAll('[data-im],#seg button').forEach(b=>b.classList.toggle('lk',L.on&&L.mod));
+    const src=L.on?String((st||[])[4]||''):'',sebelum=L.on&&jenis==='keluar'&&/#rLori|pickFoto\('1'\)/.test(src),akhir=!L.on||/#rBtn|pickFoto\('2'\)/.test(src);
+    FORM.forEach(id=>{const e=document.getElementById(id);if(!e)return;const w=e.closest('.sigbox')||e.closest('.f')||e;w.classList.toggle('lk',sebelum)});
+    const ak=L.on&&jenis==='keluar'&&!akhir;AKHIR.forEach(id=>{const e=document.getElementById(id);if(e)e.classList.toggle('lk',ak)});
+    document.querySelectorAll('label[for=rFoto],label[for=rFotoc]').forEach(e=>e.classList.toggle('lk',ak))}
+  ['pointerdown','focusin'].forEach(ev=>window.addEventListener(ev,e=>{if(!LK.on)return;const b=e.target.closest&&e.target.closest('.lk');if(!b)return;if(ev==='focusin'){try{e.target.blur()}catch(x){}}if(e.target.tagName==='CANVAS'){e.preventDefault();e.stopImmediatePropagation()}},true));
   window.addEventListener('click',e=>{if(!LK.on)return;const b=e.target.closest&&e.target.closest('.lk');if(!b)return;
     e.preventDefault();e.stopImmediatePropagation();try{toast(LK.msg)}catch(x){}
     X.classList.remove('shake');void X.offsetWidth;X.classList.add('shake');try{X.scrollIntoView({block:'center',behavior:'smooth'})}catch(x){}},true);
