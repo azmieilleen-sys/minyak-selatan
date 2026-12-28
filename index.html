@@ -1188,7 +1188,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
     const ak=L.on&&jenis==='keluar'&&!akhir;AKHIR.forEach(id=>{const e=document.getElementById(id);if(e)e.classList.toggle('lk',ak)});
     document.querySelectorAll('label[for=rFoto],label[for=rFotoc]').forEach(e=>e.classList.toggle('lk',ak))}
   ['pointerdown','focusin'].forEach(ev=>window.addEventListener(ev,e=>{if(!LK.on)return;const b=e.target.closest&&e.target.closest('.lk');if(!b)return;if(ev==='focusin'){try{e.target.blur()}catch(x){}}if(e.target.tagName==='CANVAS'){e.preventDefault();e.stopImmediatePropagation()}},true));
-  window.addEventListener('click',e=>{if(!LK.on)return;const b=e.target.closest&&e.target.closest('.lk');if(!b)return;
+  window.addEventListener('click',e=>{if(!LK.on||!(e.target.closest&&e.target.closest('.lk')))return;try{kunci(step())}catch(x){}/* semak semula: keadaan mungkin baru berubah */const b=LK.on&&e.target.closest('.lk');if(!b)return;
     e.preventDefault();e.stopImmediatePropagation();try{toast(LK.msg)}catch(x){}
     X.classList.remove('shake');void X.offsetWidth;X.classList.add('shake');try{X.scrollIntoView({block:'center',behavior:'smooth'})}catch(x){}},true);
   function draw(){let st=null;try{st=step()}catch(e){}try{kunci(st)}catch(e){}X.hidden=!st;if(!st)return;const [n,t,sub,btn]=st;const key=n+'|'+t;
