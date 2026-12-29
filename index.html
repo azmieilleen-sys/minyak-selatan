@@ -1168,7 +1168,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
     if(yard&&document.body.classList.contains('ydone')){const ds=window.__doneSite;return['✓',ds?'Penghantaran selesai ✅':'Selesai ✅',ds?'Hantar laporan ke group dengan butang hijau. Rekod terkini di bawah.':'Rekod dah dihantar. Lihat Rekod terkini di bawah.','➕ Isi lagi · Langkah 1',()=>{window.__doneSite=0;document.body.classList.remove('ydone');tab('gam');focus('#rLori')}]}
     if(yard){if(done)return['✓','Selesai ✅','Hantar gambar jika belum, kemudian isi seterusnya.','➕ Isi seterusnya',()=>{$('#nextFill').click()}];return fillSteps(0)}
     if(!a){const t=(()=>{try{return myTrips().find(x=>x.status==='tamat'&&Date.now()-new Date(x.tamat).getTime()<36e5)}catch(e){}})();
-      return[1,'🚚 Keluar yard','Isi nama pemandu dan senarai site, kemudian tekan Keluar yard.','🚚 Keluar yard',()=>{tab('perg');const pm=$('#tripPm');if(pm&&!pm.value.trim())focus('#tripPm');else $('#tripStart').click()}]}
+      return[1,'🚚 Keluar yard','Isi nama pemandu dan senarai site, kemudian tekan Keluar yard.','🚚 Keluar yard',()=>{tab('perg');const pm=$('#tripPm');if(pm&&!pm.value.trim())focus('#tripPm');else if($('#tripStart').disabled)toast('Baki tangki 0 L. Minta Azmi kemas kini baki.');else $('#tripStart').click()}]}
     const gs=a.gerak||[],L=gs[gs.length-1],pl=a.plan||[],vis=new Set(gs.filter(g=>g.jenis==='pergi').map(g=>g.ke)),nx=pl.find(x=>!vis.has(x));
     if(!L||L.jenis==='tibaYard'){const g0=$('#gSite'),ty=g0&&g0.value.trim().toUpperCase(),tg=ty||nx;return[2,tg?'🚚 Bergerak ke '+tg:'📍 Ke site mana?',tg?'Tekan bila lori mula bergerak.':'Pilih dari senarai atau tulis sendiri.',tg?'🚚 Bergerak ke '+tg:'👇 Pilih site dulu',()=>{tab('perg');const g=$('#gSite');if(tg&&g){if(!g.value.trim())g.value=tg;$('#gPergi').click()}else if(g&&g.hidden)g.parentNode.scrollIntoView({block:'center'});else focus('#gSite')}]}
     if(L.jenis==='pergi')return[3,'📍 Dah sampai di '+L.ke+'?','Tekan bila tiba di site.','📍 Tiba di '+L.ke,()=>{tab('perg');$('#gTiba').click()}];
@@ -1199,7 +1199,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
     X.classList.remove('shake');void X.offsetWidth;X.classList.add('shake');try{X.scrollIntoView({block:'center',behavior:'smooth'})}catch(x){}},true);
   /* langkah bertukar: pastikan kad langkah berada di atas skrin */
   function naik(){try{if(X.hidden||!X.offsetParent)return;const e=document.activeElement;if(e&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName))return;if(X.getBoundingClientRect().top<=70)return;const p=X.previousElementSibling,y=(p?p.getBoundingClientRect().bottom:X.getBoundingClientRect().top)+scrollY;window.scrollTo(0,Math.max(0,y))}catch(x){}}
-  function draw(){let st=null;try{st=step()}catch(e){}try{kunci(st)}catch(e){}{/* butang yang sama tak diulang di bawah */const s=st?String(st[4]):'',d=['gPergi','gTiba','gPulang','tripEnd'].filter(i=>s.includes('#'+i));if(s.includes('#gPulang')||/#gSite/.test(s))d.push('gPergi');document.body.dataset.nxd=d.join(' ')}X.hidden=!st;if(!st)return;const [n,t,sub,btn]=st;const key=n+'|'+t;
+  function draw(){let st=null;try{st=step()}catch(e){}try{kunci(st)}catch(e){}{/* butang yang sama tak diulang di bawah */const s=st?String(st[4]):'',d=['tripStart','gPergi','gTiba','gPulang','tripEnd'].filter(i=>s.includes('#'+i));if(s.includes('#gPulang')||/#gSite/.test(s))d.push('gPergi');document.body.dataset.nxd=d.join(' ')}X.hidden=!st;if(!st)return;const [n,t,sub,btn]=st;const key=n+'|'+t;
     $('#nxsL').textContent=(typeof n==='number'?'Langkah '+n:n==='✓'?'Siap':'Seterusnya')+' · '+(document.body.classList.contains('myard')?'Isi di Yard':'Penghantaran ke Site');
     $('#nxsT').textContent=t;$('#nxsS').textContent=sub||'';$('#nxsB').textContent=btn||'';X._go=st[4];X.classList.toggle('sama',t===btn);
     if(key!==last){const L0=last;last=key;if(L0&&act()){setTimeout(naik,60);setTimeout(naik,650)}X.classList.remove('flash');void X.offsetWidth;X.classList.add('flash');try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}}
@@ -1596,6 +1596,25 @@ setupPad('sgPeng');setupPad('sgPene');setupPad('sgAdm');$('#rTarikh').value=toda
   setTimeout(()=>{try{xfRun()}catch(e){}},6000);
 })();
 
+/* penghantaran ke site: sembunyi bahagian atas sampai Tiba di yard */
+(function(){const V=document.getElementById('v-isi');if(!V)return;const B=document.body,H=document.querySelector('header.top');
+  const bar=document.createElement('button');bar.type='button';bar.id='fkBar';V.insertBefore(bar,V.firstChild);let j0=false;
+  const jalan=()=>{try{return !!myTrips().find(t=>t.status==='jalan')}catch(e){return false}};
+  const buka=()=>B.classList.contains('fkTop');
+  function kemas(){try{
+    const adm=typeof owner!=='undefined'&&owner,j=!adm&&jalan(),fk=!adm&&!B.classList.contains('myard');
+    if(buka()&&(!fk||(j&&!j0)))B.classList.remove('fkTop');j0=j;
+    if(B.classList.contains('fkJ')!==(j&&fk))B.classList.toggle('fkJ',j&&fk);
+    if(B.classList.contains('fk')!==fk){B.classList.toggle('fk',fk);if(fk)window.scrollTo(0,0)}
+    if(fk){const t='<span>🚚 Penghantaran ke Site<small><b>'+esc(TKS[TK].nama)+'</b> · baki '+fmt(bakiSekarang())+' L</small></span><i>'+(buka()?'▲ Sembunyi':'▼ Tunjuk atas')+'</i>';if(bar.dataset.t!==t){bar.dataset.t=t;bar.innerHTML=t}bar.setAttribute('aria-expanded',String(buka()))}
+  }catch(e){}}
+  bar.addEventListener('click',()=>{B.classList.toggle('fkTop');kemas();window.scrollTo(0,0)});
+  /* dah pilih lori atau jenis isi: sembunyi semula */
+  document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('header .tk button,#isiMode [data-im]');if(t&&!t.disabled&&buka())setTimeout(()=>{B.classList.remove('fkTop');kemas();window.scrollTo(0,0)},350)});
+  new MutationObserver(kemas).observe(B,{attributes:true,attributeFilter:['class']});
+  try{const _r=renderTrip;renderTrip=function(){_r.apply(this,arguments);kemas()}}catch(e){}
+  setInterval(kemas,1000);kemas()})();
+
 /* Selagi pengisian di site belum siap, pekerja tidak boleh Bergerak pulang / ke site lain / Tiba di yard.
    Jika memang tiada pengisian di site itu (tersalah tekan), pekerja mesti tulis sebab; sebab disimpan dalam trip. */
 (function(){
@@ -1748,8 +1767,20 @@ body:has(#offBar:not([hidden])) #nxs.nxs{top:calc(58px + env(safe-area-inset-top
 #nxs .nxsW,#nxs.stuck .nxsW{padding:8px;margin-bottom:6px}#nxs .nxsW[hidden]{display:none}#nxs .nxsWb,#nxs.stuck .nxsWb{min-height:48px;font-size:15px}
 body.waPend #nxs .nxsT,body.waPend #nxs .nxsS,body.waPend #nxs .nxsLk,body.waPend #nxs .nxsB{display:none!important}body.waPend #nxs .nxsW{margin-bottom:0}
 #itabs.itabs{position:static!important}
-body[data-nxd~=gPergi] #gPergi,body[data-nxd~=gTiba] #gTiba,body[data-nxd~=gPulang] #gPulang,body[data-nxd~=tripEnd] #tripEnd{display:none!important}
+body[data-nxd~=tripStart] #tripStart,body[data-nxd~=gPergi] #gPergi,body[data-nxd~=gTiba] #gTiba,body[data-nxd~=gPulang] #gPulang,body[data-nxd~=tripEnd] #tripEnd{display:none!important}
 #v-isi input,#v-isi select,#v-isi textarea,#v-isi button{scroll-margin-top:190px}
+</style>
+<style id="fokusCss">
+/* penghantaran ke site: bahagian atas disembunyikan sampai Tiba di yard; tekan bar untuk tunjuk/sembunyi */
+body.fk:not(.fkTop) header.top,body.fk:not(.fkTop) #modeSw,body.fk:not(.fkTop) .pkChip[data-pk=mode]{display:none!important}
+body.fk #isiMode,body.fk .pkChip[data-pk=im]{display:none!important}
+body.fk.fkTop:not(.fkJ) #isiMode{display:grid!important}
+body.fk:not(.fkTop) main{padding-top:env(safe-area-inset-top,0px)}
+body.fk:not(.fkTop) #v-isi{padding-top:10px}
+#fkBar{display:none;align-items:center;gap:10px;width:100%;max-width:580px;margin:0 0 10px;padding:8px 10px 8px 14px;border:0;border-radius:14px;background:#0f2233;color:#fff;font:800 16px/1.3 system-ui,sans-serif;min-height:52px;box-sizing:border-box;text-align:left;box-shadow:none;cursor:pointer}
+#fkBar span{flex:1;min-width:0}#fkBar small{display:block;font:600 13px/1.3 system-ui,sans-serif;color:#d5dde6}#fkBar small b{color:#ffc233}
+#fkBar i{flex:none;font:800 13px system-ui,sans-serif;padding:7px 11px;border-radius:999px;background:#ffc233;color:#2a1a00}
+body.fk #fkBar{display:flex}
 </style>
 </body>
 </html>
