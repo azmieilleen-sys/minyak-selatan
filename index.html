@@ -1432,21 +1432,27 @@ fotoSheet=function(L){const u=L.url||URL.createObjectURL(L.blobs[0]),w=document.
 
 /* ===== 📂 DRAF: simpan di server ikut lori tangki, boleh sambung semula ===== */
 (function(){const SRV=!!window.__run0;
-  const CUR={},PEND={},SENT={};let tmr=null,st='';
+  const CUR={},PEND={},SENT={},TRIP={};let tmr=null,st='';
+  let DONE={};try{DONE=JSON.parse(localStorage.getItem('pms_draf_siap')||'{}')||{}}catch(e){DONE={}}
+  const LIVE={},simpanDone=()=>{const had=Date.now()-72*36e5;Object.keys(DONE).forEach(k=>{if(DONE[k].t<had)delete DONE[k]});try{localStorage.setItem('pms_draf_siap',JSON.stringify(DONE))}catch(e){}};
+  async function tutupDraf(id){const o=DONE[id];if(!SRV||!o||o.ok)return;try{await LIVE[id]}catch(e){}try{await window.__run0('pmsWrite','set',o.tk.toLowerCase()+'_trip/'+id,{status:'draf_siap',mula:new Date().toISOString()},false,'',0);o.ok=1;simpanDone()}catch(e){}}
+  const tutupSemua=()=>Object.keys(DONE).forEach(tutupDraf);setTimeout(tutupSemua,4000);
+  const tripKu=()=>{try{return myTrips().find(t=>t.status==='jalan')||null}catch(e){return null}};
+  const milik=x=>{if(!x.by)return true;const a=tripKu();if(x.trip&&a&&a.id===x.trip)return true;if(x.by!==uid)return false;const t=x.trip&&trips.find(t=>t.id===x.trip);return!(t&&t.status==='jalan'&&t.by!==uid)};
   const idOf=tk=>CUR[tk]||(CUR[tk]='draf_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
   const small=url=>new Promise(ok=>{if(!url)return ok('');const im=new Image();im.onload=()=>{const k=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.6))};im.onerror=()=>ok('');im.src=url});
   async function sendOne(tk,force){const d=PEND[tk];if(!SRV||!d||!navigator.onLine)return false;const id=idOf(tk);
-    const body={status:'draf',mula:new Date(d.t).toISOString(),t:d.t,tk,lori:(d.v.rLori||'').toUpperCase(),qty:d.v.rQty||'',ke:d.ke||'',k:!!d.k,v:d.v,s1:d.s1||'',s2:d.s2||'',f1:await small(d.f1),mode:d.mode||''};
-    const key=JSON.stringify([id,body.v,body.ke,body.k,body.s1.length,body.s2.length,body.f1.length]);if(!force&&SENT[tk]===key)return true;
-    try{if(tk===TK){st='⏳';ui()}await window.__run0('pmsWrite','set',tk.toLowerCase()+'_trip/'+id,body,false,'',0);SENT[tk]=key;if(tk===TK){st='✓';ui()}return true}catch(e){if(tk===TK){st='!';ui()}return false}}
+    const _tr=tk===TK?tripKu():null;if(_tr)TRIP[tk]=_tr.id;const body={status:'draf',by:uid||'',trip:TRIP[tk]||'',mula:new Date(d.t).toISOString(),t:d.t,tk,lori:(d.v.rLori||'').toUpperCase(),qty:d.v.rQty||'',ke:d.ke||'',k:!!d.k,v:d.v,s1:d.s1||'',s2:d.s2||'',f1:await small(d.f1),mode:d.mode||''};
+    const key=JSON.stringify([id,body.v,body.ke,body.k,body.s1.length,body.s2.length,body.f1.length]);if(DONE[id])return true;if(!force&&SENT[tk]===key)return true;
+    try{if(tk===TK){st='⏳';ui()}const w=window.__run0('pmsWrite','set',tk.toLowerCase()+'_trip/'+id,body,false,'',0);LIVE[id]=Promise.allSettled([LIVE[id],w]);await w;if(DONE[id])return true;SENT[tk]=key;if(tk===TK){st='✓';ui()}return true}catch(e){if(tk===TK){st='!';ui()}return false}}
   const sendAll=f=>Promise.all(Object.keys(PEND).map(tk=>sendOne(tk,f)));
   window.__drafSync=d=>{if(!d)return;d.sid=idOf(TK);d.mode=document.body.classList.contains('myard')?'YARD':'SITE';PEND[TK]=d;clearTimeout(tmr);tmr=setTimeout(()=>sendAll(false),2500)};
   window.__drafResumed=d=>{if(d&&d.sid)CUR[TK]=d.sid};
-  window.__drafDone=()=>{const tk=TK,id=CUR[tk];delete CUR[tk];delete PEND[tk];delete SENT[tk];st='';if(id&&SRV)window.__run0('pmsWrite','set',tk.toLowerCase()+'_trip/'+id,{status:'draf_siap',mula:new Date().toISOString()},false,'',0).catch(()=>{});window.__drafs=(window.__drafs||[]).filter(x=>x.id!==id);ui()};
+  window.__drafDone=()=>{const tk=TK,id=CUR[tk];delete TRIP[tk];delete CUR[tk];delete PEND[tk];delete SENT[tk];st='';if(id){DONE[id]={tk,t:Date.now()};simpanDone();tutupDraf(id)}window.__drafs=(window.__drafs||[]).filter(x=>x.id!==id);ui()};
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){clearTimeout(tmr);sendAll(false)}});
-  addEventListener('online',()=>setTimeout(()=>{sendAll(true);ui()},1200));
+  addEventListener('online',()=>setTimeout(()=>{sendAll(true);tutupSemua();ui()},1200));
   /* senarai draf lori tangki ini (bukan yang sedang diisi) */
-  const list=()=>(window.__drafs||[]).filter(x=>x.tk===TK&&Date.now()-(x.t||0)<48*36e5&&x.id!==CUR[TK]).sort((a,b)=>(a.t||0)-(b.t||0));
+  const list=()=>(window.__drafs||[]).filter(x=>x.tk===TK&&milik(x)&&Date.now()-(x.t||0)<48*36e5&&x.id!==CUR[TK]&&!DONE[x.id]).sort((a,b)=>(a.t||0)-(b.t||0));
   window.__drafPending=()=>list().length;
   async function resume(x){if(!x)return;const o=document.getElementById('drafPan');o&&o.remove();
     try{window.__drafSave&&window.__drafSave()}catch(_){}await sendAll(true);
