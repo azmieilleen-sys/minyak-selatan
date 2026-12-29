@@ -922,19 +922,25 @@ function tripEditForm(a){const gs=a.gerak||[],lp=[...gs].reverse().find(g=>g.jen
   return `<div id="tripEd" class="hint" hidden style="margin-top:10px"><b>Ubah butiran penghantaran</b>${owner?'':'<br>Masa keluar yard dan minyak dibawa direkod automatik dan tidak boleh diubah.'}<div class="row"><div style="flex:1 1 180px"><label for="eTPm">Nama pemandu</label><input id="eTPm" value="${esc(a.pemandu||'')}" autocapitalize="characters"></div><div style="flex:1 1 150px"><label for="eTYard">Yard</label><input id="eTYard" value="${esc(a.yard||'YARD KLUANG')}" autocapitalize="characters"></div>${owner?`<div style="flex:1 1 140px"><label for="eTBawa">Minyak dibawa (L) (admin)</label><input id="eTBawa" type="number" inputmode="decimal" step="any" min="0" value="${esc(String(a.bawa??''))}"></div>`:''}${owner?`<div style="flex:1 1 120px"><label for="eTJam">Masa keluar yard (admin)</label><input id="eTJam" type="time" value="${hm}"></div>`:''}${lp?`<div style="flex:1 1 180px"><label for="eTSite">Nama site</label><input id="eTSite" value="${esc(lp.ke||'')}" autocapitalize="characters"></div>`:''}</div><div style="margin-top:10px"><label for="eTPlan">📍 Senarai site (satu baris satu site)</label><textarea id="eTPlan" rows="3" autocapitalize="characters" style="width:100%;box-sizing:border-box;font-size:16px;padding:10px;border-radius:10px">${esc((a.plan||[]).join('\n'))}</textarea></div><div class="acts"><button type="button" class="ok" id="tripEdSave">Simpan</button>${gs.length?'<button type="button" class="ghost" id="tripUndo">↩️ Batal langkah pergerakan terakhir</button>':''}<button type="button" class="ghost" id="tripCancel" style="color:var(--red,#d33)">🗑️ Batal penghantaran ini</button><button type="button" class="ghost" id="tripEdX">Tutup</button></div></div>`}
 /* senarai site genset dari Diesel Breakdown (tetapan/site) */
 let SITES=[];
-(function(){const st=document.createElement('style');st.textContent='.sitech{margin-top:8px;display:grid;gap:6px}.sitech .sl{font-size:13px;opacity:.75}.sitech .row2{display:flex;flex-wrap:wrap;gap:6px}.sitech .sc{display:inline-flex;align-items:center;gap:6px;border:2px solid color-mix(in srgb,currentColor 25%,transparent);background:transparent;color:inherit;border-radius:999px;padding:6px 12px;font:600 14px/1.2 system-ui,sans-serif;min-height:40px;cursor:pointer}.sitech .sc[aria-pressed=true]{background:#ffc233;color:#0f2233;border-color:#ffc233}.sitech .sc a{text-decoration:none;font-size:16px}.sitech details summary{cursor:pointer;font-size:13px;opacity:.8;padding:4px 0}';document.head.appendChild(st)})();
+(function(){const st=document.createElement('style');st.textContent='.siteSeg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:6px 0 8px;border-radius:14px;background:color-mix(in srgb,currentColor 10%,transparent)}.siteSeg button{min-height:44px;margin:0;padding:6px;border:0;border-radius:11px;background:transparent;box-shadow:none;color:inherit;font:700 14px/1.2 system-ui,sans-serif;cursor:pointer}.siteSeg button[aria-pressed=true]{background:#ffc233;color:#0f2233}.sitech{display:grid;gap:6px}.sitech[hidden],#gSite[hidden],#flSite[hidden],#tripWa1[hidden]{display:none!important}.sitech .sl{font-size:13px;opacity:.75}.sitech .row2{display:grid;gap:6px}.sitech .sc{display:flex;align-items:center;gap:10px;border:2px solid color-mix(in srgb,currentColor 25%,transparent);background:transparent;color:inherit;border-radius:14px;padding:4px 4px 4px 12px;font:600 15px/1.25 system-ui,sans-serif;min-height:50px;cursor:pointer}.sitech .sc b{white-space:nowrap}.sitech .sc span{flex:1;min-width:0;overflow-wrap:anywhere}.sitech .sc[aria-pressed=true]{background:#ffc233;color:#0f2233;border-color:#ffc233}.sitech .sc a{flex:none;display:grid;place-items:center;width:44px;height:44px;text-decoration:none;font-size:18px}.sitech details summary{cursor:pointer;font-size:14px;opacity:.85;padding:10px 0}.sitech details .row2{margin-top:2px}';document.head.appendChild(st)})();
 function siteKey(x){return String(x||'').toUpperCase().replace(/\s+/g,'')}
 function chipHtml(x){const map=x.lokasi&&/^https:\/\//i.test(x.lokasi)?x.lokasi:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(x.lokasi||[x.pe,x.daerah].filter(Boolean).join(', '));
- return `<span class="sc" role="button" tabindex="0" data-pe="${esc(x.pe)}" aria-pressed="false"><b>${esc(x.lori)}</b> · ${esc(x.pe)}<a href="${esc(map)}" target="_blank" rel="noopener" title="Buka Google Maps">📍</a></span>`}
-function buildChips(inp){const old=inp.parentNode.querySelector('.sitech');if(old)old.remove();if(!SITES.length)return;
- const me=SITES.filter(x=>siteKey(x.tanker).startsWith(siteKey(TK))),lain=SITES.filter(x=>!me.includes(x));
+ return `<div class="sc" role="button" tabindex="0" data-pe="${esc(x.pe)}" aria-pressed="false"><b>${esc(x.lori)}</b><span>${esc(x.pe)}</span><a href="${esc(map)}" target="_blank" rel="noopener" title="Buka Google Maps" aria-label="Buka Google Maps">📍</a></div>`}
+/* site: pilih dari senarai ATAU tulis sendiri (satu sahaja ditunjuk) */
+function buildChips(inp){const P=inp.parentNode;P.querySelectorAll('.sitech,.siteSeg').forEach(x=>x.remove());inp.hidden=false;const lb=P.querySelector('label');if(!SITES.length)return;
+ const me=SITES.filter(x=>siteKey(x.tanker).startsWith(siteKey(TK))),lain=SITES.filter(x=>!me.includes(x)),ada=v=>SITES.some(x=>siteKey(x.pe)===siteKey(v));
+ const sg=document.createElement('div');sg.className='siteSeg';sg.setAttribute('role','group');sg.setAttribute('aria-label','Cara isi site');sg.innerHTML='<button type="button" data-sm="pilih">📍 Dari senarai</button><button type="button" data-sm="tulis">✍️ Tulis sendiri</button>';
  const w=document.createElement('div');w.className='sitech';
- w.innerHTML=(me.length?`<div class="sl">Pilih site genset (${esc(TK)}):</div><div class="row2">${me.map(chipHtml).join('')}</div>`:'<div class="sl">Tiada genset untuk tanker ini dalam Diesel Breakdown.</div>')
-  +(lain.length?`<details><summary>Genset tanker lain (${lain.length})</summary><div class="row2">${lain.map(chipHtml).join('')}</div></details>`:'')
-  +'<div class="sl">Atau taip nama site lain di atas.</div>';
- w.addEventListener('click',e=>{if(e.target.closest('a'))return;const c=e.target.closest('.sc');if(!c)return;inp.value=c.dataset.pe;w.querySelectorAll('.sc').forEach(x=>x.setAttribute('aria-pressed',String(x===c)));inp.dispatchEvent(new Event('input',{bubbles:true}))});
+ w.innerHTML=(me.length?`<div class="row2">${me.map(chipHtml).join('')}</div>`:'<div class="sl">Tiada genset untuk tanker ini dalam Diesel Breakdown.</div>')
+  +(lain.length?`<details><summary>Genset tanker lain (${lain.length})</summary><div class="row2">${lain.map(chipHtml).join('')}</div></details>`:'');
+ const tanda=()=>w.querySelectorAll('.sc').forEach(x=>x.setAttribute('aria-pressed',String(!!inp.value.trim()&&siteKey(x.dataset.pe)===siteKey(inp.value))));
+ const mod=m=>{inp.dataset.sm=m;inp.hidden=m==='pilih';w.hidden=m!=='pilih';sg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.sm===m)));tanda()};
+ const isi=v=>{inp.value=v;inp.dispatchEvent(new Event('input',{bubbles:true}));tanda()};
+ sg.addEventListener('click',e=>{const b=e.target.closest('[data-sm]');if(!b||b.dataset.sm===inp.dataset.sm)return;mod(b.dataset.sm);isi('');if(b.dataset.sm==='tulis')inp.focus()});
+ w.addEventListener('click',e=>{if(e.target.closest('a'))return;const c=e.target.closest('.sc');if(!c)return;isi(c.getAttribute('aria-pressed')==='true'?'':c.dataset.pe)});
  w.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('sc')){e.preventDefault();e.target.click()}});
- inp.insertAdjacentElement('afterend',w)}
+ P.insertBefore(sg,lb?lb.nextSibling:inp);inp.insertAdjacentElement('afterend',w);
+ mod(document.activeElement===inp?'tulis':inp.dataset.sm||(inp.value.trim()?(ada(inp.value)?'pilih':'tulis'):me.length?'pilih':'tulis'))}
 function refreshChips(){document.querySelectorAll('#gSite,#flSite').forEach(buildChips)}
 new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes){if(n.nodeType!==1)continue;const ins=n.matches&&n.matches('#gSite,#flSite')?[n]:n.querySelectorAll?n.querySelectorAll('#gSite,#flSite'):[];ins.forEach(i=>{if(!i.parentNode.querySelector('.sitech'))buildChips(i)})}}).observe(document.documentElement,{childList:true,subtree:true});
 function renderTrip(){try{updCaps()}catch(e){}const box=$('#tripBox');if(!db||!uid){box.hidden=true;return}box.hidden=false;try{renderAdm()}catch(e){}
@@ -944,7 +950,7 @@ function renderTrip(){try{updCaps()}catch(e){}const box=$('#tripBox');if(!db||!u
   box.dataset.key=key;
   if(act){const st=tripStops(act),tot=st.reduce((a,o)=>a+o.lo+o.ge,0);
     box.innerHTML=`<h3>🚚 Dalam penghantaran</h3><div class="tl"><span>Pemandu</span><b>${esc(String(act.pemandu||'').toUpperCase())}</b><span>Kenderaan</span><b>${esc(TKS[TK].nama)}</b><span>Minyak dibawa</span><b>${fmt(act.bawa)} L</b><span>Keluar yard</span><b>${jam(act.mula)} (${tgl(act.mula)})</b><span>Sudah diisi</span><b>${fmt(tot)} L di ${st.length} lokasi</b><span>Baki dalam tangki</span><b>${fmt(Math.max(0,num(act.bawa)-tot))} L</b></div>
-    <div class="hint" style="background:color-mix(in srgb,#25d366 14%,transparent)"><b>1. Maklumkan group: keluar yard</b><br><a class="wa" href="${esc(waHref(tripStartText(act)))}">Hantar ke group (Keluar yard)</a></div><div class="hint" style="margin-top:10px"><b>2. Laporan pergerakan</b><br>Tekan ikut perjalanan. Setiap butang siapkan mesej WhatsApp ke group.${gerakCtl(act)}${gerakLog(act)}</div><p class="note">Isi rekod Keluar di bawah untuk setiap lokasi. Bila sampai yard, tekan Tiba di yard.</p><div class="acts"><button type="button" class="ok" id="tripEnd">Tiba di yard</button><button type="button" class="ghost" id="tripCancel2" style="color:var(--red,#d33)">🗑️ Tak jadi keluar (padam)</button><button type="button" class="ghost" id="tripPrev">Lihat laporan sementara</button><button type="button" class="ghost" id="tripEdit">✏️ Ubah butiran</button></div><pre id="tripPre" hidden></pre>${tripEditForm(act)}`;return}
+    <div class="hint" style="margin-top:10px">${gerakCtl(act)}${gerakLog(act)}</div><div class="acts"><button type="button" class="ok" id="tripEnd">Tiba di yard</button><button type="button" class="ghost" id="tripCancel2" style="color:var(--red,#d33)">🗑️ Tak jadi keluar (padam)</button><button type="button" class="ghost" id="tripPrev">Lihat laporan sementara</button><button type="button" class="ghost" id="tripEdit">✏️ Ubah butiran</button><a class="wa" id="tripWa1" hidden href="${esc(waHref(tripStartText(act)))}">Hantar semula mesej keluar yard</a></div><pre id="tripPre" hidden></pre>${tripEditForm(act)}`;return}
   if(ot&&!owner){const L=(ot.gerak||[]).slice(-1)[0];box.innerHTML=`<h3>🔒 ${esc(TKS[TK].nama)} sedang digunakan</h3><div class="hint bad" style="border:2px solid var(--red,#d33)"><b>Sedang digunakan oleh ${esc(String(ot.pemandu||'pekerja lain').toUpperCase())}</b><br>Keluar yard ${jam(ot.mula)} (${tgl(ot.mula)})${L?'<br>'+esc(gerakTxt(L)):''}</div><p class="note">Anda boleh mula penghantaran selepas ${esc(String(ot.pemandu||'pemandu itu').toUpperCase())} tekan <b>Tiba di yard</b>. Jika ada masalah, hubungi Azmi.</p>${(()=>{const m=ot.minta;if(m&&m.uid===uid)return `<div class="hint" style="border:2px solid #e0a100;margin-top:10px"><b>⏳ Menunggu kelulusan Azmi</b><br>Permintaan anda untuk <b>${m.jenis==='batal'?'batalkan perjalanan ini':'sambung perjalanan ini di telefon ini'}</b> dihantar pada ${jam(m.masa)}. Buka semula app ini selepas Azmi luluskan.</div>`;
   return `<div class="hint" style="border:2px solid #1a7f37;margin-top:10px"><b>Telefon lama rosak?</b><br>Jika anda ${esc(String(ot.pemandu||'').toUpperCase())}, minta kelulusan Azmi di sini.${m?'<br><small>Ada permintaan lain sedang menunggu kelulusan.</small>':''}<div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:8px"><button type="button" data-minta="sambung" data-tid="${esc(ot.id)}" style="min-height:44px">📲 Minta sambung di telefon ini</button><button type="button" data-minta="batal" data-tid="${esc(ot.id)}" style="min-height:44px">🗑️ Minta batalkan perjalanan</button></div></div>`})()}`;return}
   box.innerHTML=`${ot?`<div class="hint bad" style="border:2px solid var(--red,#d33);margin-bottom:10px"><b>⚠️ ${esc(TKS[TK].nama)} sedang digunakan oleh ${esc(String(ot.pemandu||'pekerja lain').toUpperCase())}</b> sejak ${jam(ot.mula)} (${tgl(ot.mula)}). Pekerja lain tidak boleh mula trip untuk lori ini. Anda (admin) masih boleh.</div>`:''}<h3>🚚 Mula penghantaran</h3><p class="note" style="margin-top:0">Tekan bila keluar dari yard. Masa keluar direkod sendiri.</p><div class="row"><div style="flex:1 1 200px"><label for="tripPm">Nama pemandu</label><input id="tripPm" value="${esc(pm)}" autocapitalize="characters"></div><div style="flex:1 1 160px"><label for="tripYard">Yard</label><input id="tripYard" value="${esc(yd)}" autocapitalize="characters"></div><div style="flex:1 1 160px"><label for="tripBawa">Minyak yang dibawa (L) <b style="color:var(--red)">*</b></label><input id="tripBawa" type="number" inputmode="decimal" step="any" min="0" placeholder="Wajib, cth. 1571" required value="${bakiSekarang()>0?bakiSekarang():''}"${owner?'':' readonly style="background:var(--soft,#f1f1f1)"'}></div><button type="button" id="tripStart"${bakiSekarang()>0?'':' disabled'}>Keluar yard</button></div>
@@ -1017,9 +1023,9 @@ const FLOW=(function(){let intent=null;
   const close=w=>w&&w.remove();
   const act=()=>{try{return myTrips().find(t=>t.status==='jalan')}catch(e){return null}};
   const gotoPerg=()=>{window.__itab&&window.__itab('perg');const g=$('#gSite');if(g)setTimeout(()=>g.focus(),300)};
-  function askSite(w){close(w);const a=act();if(!a)return;const L=(a.gerak||[]).slice(-1)[0];const p2=pop({step:'Langkah 2',title:'Ke site mana?',body:'Tulis nama site tujuan, kemudian tekan Bergerak.',html:'<input id="flSite" autocapitalize="characters" placeholder="cth. MERBOK">',
+  function askSite(w){close(w);const a=act();if(!a)return;const L=(a.gerak||[]).slice(-1)[0];const p2=pop({step:'Langkah 2',title:'Ke site mana?',body:'Pilih atau tulis site tujuan, kemudian tekan Bergerak.',html:'<input id="flSite" autocapitalize="characters" placeholder="cth. MERBOK">',
       btns:[{t:'🚚 Bergerak ke site',c:'d',go:w2=>{const v=(document.getElementById('flSite').value||'').trim();if(!v)return toast('Isi nama site');window.__itab&&window.__itab('perg');const g=$('#gSite'),b=$('#gPergi');if(!g||!b){close(w2);return gotoPerg()}g.value=v;close(w2);b.click()}},{t:'Tutup',c:'l',go:close}]});
-    setTimeout(()=>{const i=document.getElementById('flSite');if(i)i.focus()},200)}
+    setTimeout(()=>{const i=document.getElementById('flSite');if(i&&!i.hidden)i.focus()},200)}
   function next(w){close(w);const a=act();if(!a)return;pop({step:'Seterusnya',title:'Ke mana selepas ini?',btns:[
       {t:'🚚 Ke site lain',c:'d',go:askSite},
       {t:'🏠 Pulang ke yard',c:'d',go:w2=>{close(w2);window.__itab&&window.__itab('perg');const b=$('#gPulang');if(b)b.click();else toast('Tekan Tiba di site dahulu')}},
@@ -1031,7 +1037,7 @@ const FLOW=(function(){let intent=null;
     w.innerHTML='<div class="wt">'+esc(title)+'<small>'+esc(sub)+'</small></div><a href="'+esc(href)+'">📤 Hantar</a><button type="button" aria-label="Tutup">✕</button>';
     w.querySelector('a').addEventListener('click',()=>setTimeout(()=>w.remove(),300));w.querySelector('button').addEventListener('click',()=>w.remove());document.body.appendChild(w)}
   const tab=t=>{window.__itab&&window.__itab(t);const v=document.getElementById('v-isi');if(v)v.scrollIntoView({block:'start'})};
-  const focusSite=()=>setTimeout(()=>{const g=$('#gSite');if(g){g.focus();g.scrollIntoView({block:'center'})}},250);
+  const focusSite=()=>setTimeout(()=>{const g=$('#gSite');if(g){if(!g.hidden)g.focus();(g.hidden?g.parentNode:g).scrollIntoView({block:'center'})}},250);
   function check(){if(!intent||Date.now()-intent.at>60000){intent=null;return}const a=act(),k=intent.k;
     if(k==='tripStart'&&a){intent=null;tab('perg');focusSite();bar('Keluar yard ✅','Maklumkan group, kemudian tulis site tujuan.',waHref(tripStartText(a)));return}
     if(a&&a.id===intent.id&&(a.gerak||[]).length>intent.n){const ev=a.gerak[a.gerak.length-1];intent=null;
@@ -1164,11 +1170,11 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
     if(!a){const t=(()=>{try{return myTrips().find(x=>x.status==='tamat'&&Date.now()-new Date(x.tamat).getTime()<36e5)}catch(e){}})();
       return[1,'🚚 Keluar yard','Isi nama pemandu dan senarai site, kemudian tekan Keluar yard.','🚚 Keluar yard',()=>{tab('perg');const pm=$('#tripPm');if(pm&&!pm.value.trim())focus('#tripPm');else $('#tripStart').click()}]}
     const gs=a.gerak||[],L=gs[gs.length-1],pl=a.plan||[],vis=new Set(gs.filter(g=>g.jenis==='pergi').map(g=>g.ke)),nx=pl.find(x=>!vis.has(x));
-    if(!L||L.jenis==='tibaYard'){const g0=$('#gSite'),ty=g0&&g0.value.trim().toUpperCase(),tg=nx||ty;return[2,tg?'🚚 Bergerak ke '+tg:'🚚 Tulis lokasi & bergerak',tg?'Tekan bila lori mula bergerak.':'Tulis nama lokasi/site di kotak "Site tujuan", kemudian tekan butang ini.',tg?'🚚 Bergerak ke '+tg:'✍️ Tulis lokasi',()=>{tab('perg');const g=$('#gSite');if(tg&&g){if(!g.value.trim())g.value=tg;$('#gPergi').click()}else focus('#gSite')}]}
+    if(!L||L.jenis==='tibaYard'){const g0=$('#gSite'),ty=g0&&g0.value.trim().toUpperCase(),tg=ty||nx;return[2,tg?'🚚 Bergerak ke '+tg:'📍 Ke site mana?',tg?'Tekan bila lori mula bergerak.':'Pilih dari senarai atau tulis sendiri.',tg?'🚚 Bergerak ke '+tg:'👇 Pilih site dulu',()=>{tab('perg');const g=$('#gSite');if(tg&&g){if(!g.value.trim())g.value=tg;$('#gPergi').click()}else if(g&&g.hidden)g.parentNode.scrollIntoView({block:'center'});else focus('#gSite')}]}
     if(L.jenis==='pergi')return[3,'📍 Dah sampai di '+L.ke+'?','Tekan bila tiba di site.','📍 Tiba di '+L.ke,()=>{tab('perg');$('#gTiba').click()}];
     if(L.jenis==='pulang')return['🏠','🏠 Dah sampai di yard?','Tekan bila tiba. Laporan penghantaran akan disediakan.','🏠 Tiba di yard',()=>{tab('perg');const b=$('#tripEnd');if(b){b.click();setTimeout(()=>b.click(),60)}}];
     let doneHere=false;try{doneHere=L.jenis==='tiba'&&tripItems(a).some(r=>String(r.createdAt)>String(L.masa))&&!$('#rLori').value.trim()&&!has('#rFoto1')}catch(e){}
-    if(doneHere&&!done){if(nx)return['→','🚚 Seterusnya: ke '+nx,'Pengisian di '+L.ke+' dah siap.','🚚 Bergerak ke '+nx,()=>{tab('perg');const g=$('#gSite');if(g)g.value=nx;$('#gPergi').click()}];return['→','🏠 Pulang ke yard?','Semua site dah siap. Atau isi lagi di site ini.','🏠 Bergerak pulang',()=>{tab('perg');const b=$('#gPulang');b&&b.click()}]}
+    if(doneHere&&!done){const g1=$('#gSite'),tg=(g1&&g1.value.trim().toUpperCase())||nx;if(tg)return['→','🚚 Bergerak ke '+tg,'Pengisian di '+L.ke+' dah siap.','🚚 Bergerak ke '+tg,()=>{tab('perg');const g=$('#gSite');if(g&&!g.value.trim())g.value=tg;$('#gPergi').click()}];return['→','🏠 Pulang ke yard?','Atau pilih site seterusnya di bawah.','🏠 Bergerak pulang',()=>{tab('perg');const b=$('#gPulang');b&&b.click()}]}
     if(done)return['→','Seterusnya: '+(nx?'ke '+nx:'pulang ke yard'),nx?'Masih ada site dalam senarai.':'Semua site dah siap.',nx?'🚚 Ke '+nx:'🏠 Pulang ke yard',()=>{const b=document.querySelector(nx?'[data-nx=site]':'[data-nx=yard]');if(b)b.click()}];
     const f=fillSteps(3);return f}
   /* kunci: hanya langkah semasa boleh ditekan */
@@ -1191,10 +1197,12 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
   window.addEventListener('click',e=>{if(!LK.on||!(e.target.closest&&e.target.closest('.lk')))return;try{kunci(step())}catch(x){}/* semak semula: keadaan mungkin baru berubah */const b=LK.on&&e.target.closest('.lk');if(!b)return;
     e.preventDefault();e.stopImmediatePropagation();try{toast(LK.msg)}catch(x){}
     X.classList.remove('shake');void X.offsetWidth;X.classList.add('shake');try{X.scrollIntoView({block:'center',behavior:'smooth'})}catch(x){}},true);
-  function draw(){let st=null;try{st=step()}catch(e){}try{kunci(st)}catch(e){}X.hidden=!st;if(!st)return;const [n,t,sub,btn]=st;const key=n+'|'+t;
+  /* langkah bertukar: pastikan kad langkah berada di atas skrin */
+  function naik(){try{if(X.hidden||!X.offsetParent)return;const e=document.activeElement;if(e&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName))return;if(X.getBoundingClientRect().top<=70)return;const p=X.previousElementSibling,y=(p?p.getBoundingClientRect().bottom:X.getBoundingClientRect().top)+scrollY;window.scrollTo(0,Math.max(0,y))}catch(x){}}
+  function draw(){let st=null;try{st=step()}catch(e){}try{kunci(st)}catch(e){}{/* butang yang sama tak diulang di bawah */const s=st?String(st[4]):'',d=['gPergi','gTiba','gPulang','tripEnd'].filter(i=>s.includes('#'+i));if(s.includes('#gPulang')||/#gSite/.test(s))d.push('gPergi');document.body.dataset.nxd=d.join(' ')}X.hidden=!st;if(!st)return;const [n,t,sub,btn]=st;const key=n+'|'+t;
     $('#nxsL').textContent=(typeof n==='number'?'Langkah '+n:n==='✓'?'Siap':'Seterusnya')+' · '+(document.body.classList.contains('myard')?'Isi di Yard':'Penghantaran ke Site');
-    $('#nxsT').textContent=t;$('#nxsS').textContent=sub||'';$('#nxsB').textContent=btn||'';X._go=st[4];
-    if(key!==last){last=key;X.classList.remove('flash');void X.offsetWidth;X.classList.add('flash');try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}}
+    $('#nxsT').textContent=t;$('#nxsS').textContent=sub||'';$('#nxsB').textContent=btn||'';X._go=st[4];X.classList.toggle('sama',t===btn);
+    if(key!==last){const L0=last;last=key;if(L0&&act()){setTimeout(naik,60);setTimeout(naik,650)}X.classList.remove('flash');void X.offsetWidth;X.classList.add('flash');try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}}
   $('#nxsB').addEventListener('click',()=>{try{draw();X._go&&X._go()}catch(e){}setTimeout(draw,300)});
   ['input','change','click','pointerup'].forEach(ev=>document.addEventListener(ev,()=>setTimeout(draw,60),true));
   setInterval(draw,700);window.__nxDraw=draw;draw();
@@ -1338,7 +1346,7 @@ fotoSheet=function(L){const u=L.url||URL.createObjectURL(L.blobs[0]),w=document.
   addEventListener('scroll',upd,{passive:true});new ResizeObserver(upd).observe(X);setInterval(upd,800);upd();
   /* skrol lembut ke sasaran */
   const old=Element.prototype.scrollIntoView;
-  window.__slideTo=el=>{if(!el)return;const top=el.getBoundingClientRect().top+scrollY-90;scrollTo({top:Math.max(0,top),behavior:'smooth'})};
+  window.__slideTo=el=>{if(!el)return;const top=el.getBoundingClientRect().top+scrollY-(X.offsetHeight+90);scrollTo({top:Math.max(0,top),behavior:'smooth'})};
   $('#nxsB').addEventListener('click',()=>setTimeout(()=>{const a=document.activeElement;if(a&&a!==document.body&&V.contains(a))window.__slideTo(a)},350));
 })();
 
@@ -1648,7 +1656,7 @@ setupPad('sgPeng');setupPad('sgPene');setupPad('sgAdm');$('#rTarikh').value=toda
       vis(el('tripEnd'),j==='pulang');
       /* padam trip: hanya sebelum bergerak dari yard */
       vis(el('tripCancel2'),!j);
-      vis(el('tripPrev'),more);vis(el('tripEdit'),more);
+      vis(el('tripPrev'),more);vis(el('tripWa1'),more);vis(el('tripEdit'),more);
       if(!el('sgMore')){const ac=el('tripEnd')&&el('tripEnd').parentElement;if(ac){const m=document.createElement('button');m.type='button';m.id='sgMore';ac.after(m);m.onclick=()=>{more=!more;tidy()}}}
       const mb=el('sgMore');if(mb)mb.textContent=more?'▲ Sembunyi pilihan lain':'⋯ Pilihan lain (laporan sementara, ubah butiran)';
       /* nota di site bila pengisian belum siap */
@@ -1676,7 +1684,6 @@ setupPad('sgPeng');setupPad('sgPene');setupPad('sgAdm');$('#rTarikh').value=toda
 setTimeout(function chk(){const st=document.getElementById('status');if(!st)return;const t=st.textContent||'';let d=document.getElementById('pmsDiag');if(/Menyambung ke pangkalan|Belum dapat|Menyambung semula|Ralat pangkalan/.test(t)){if(!d){d=document.createElement('div');d.id='pmsDiag';d.style.cssText='margin-top:6px;font:12px monospace;color:#ffb4a8;white-space:pre-wrap;word-break:break-all';st.after(d)}d.textContent='Diagnosis: '+([].concat(window.__dbgL||[],E).slice(-6).join(' | ')||'tiada respons dari server')+' | online='+navigator.onLine}else if(d)d.remove();setTimeout(chk,4000)},12000)})();</script>
 <script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}</script>
 <style id="noTruck">.aTruck,.bS:has(.tr){display:none!important}
-.nxs,body.lap .nxs{position:relative!important;top:auto!important}
 </style>
 <script id="xfLib">
 /* Pindahan minyak automatik antara sumber (WAE 4866 / Skid Tank) dan tanker.
@@ -1728,5 +1735,21 @@ window.XF=window.XF||(function(){
   Element.prototype.animate=function(){return{cancel(){},finish(){},play(){},pause(){},reverse(){},finished:Promise.resolve(),onfinish:null}};
 }catch(e){}})();
 </script>
+<style id="langkahTetap">
+/* kad langkah: sentiasa nampak di atas bila skrol. Saiz sama sahaja, jadi skrin tak bergegar */
+#nxs.nxs,body.lap #nxs.nxs{position:sticky!important;top:calc(6px + env(safe-area-inset-top,0px))!important;z-index:20}
+body:has(#offBar:not([hidden])) #nxs.nxs{top:calc(58px + env(safe-area-inset-top,0px))!important}
+#nxs.nxs,#nxs.nxs.stuck{padding:10px 12px;border-radius:16px;margin-bottom:10px}
+#nxs .nxsL{font-size:11px;margin-bottom:4px}
+#nxs .nxsT,#nxs.stuck .nxsT{font-size:18px;line-height:1.2;margin:0 0 4px;overflow-wrap:anywhere}
+#nxs .nxsS,#nxs.stuck .nxsS{display:block;font-size:13px;line-height:1.3;margin:0 0 8px}#nxs .nxsS:empty{display:none}
+#nxs.sama .nxsT{display:none}
+#nxs .nxsB,#nxs.stuck .nxsB{min-height:50px;font-size:17px;line-height:1.2;padding:6px 10px;overflow-wrap:anywhere}#nxs .nxsB:empty{display:none}
+#nxs .nxsW,#nxs.stuck .nxsW{padding:8px;margin-bottom:6px}#nxs .nxsW[hidden]{display:none}#nxs .nxsWb,#nxs.stuck .nxsWb{min-height:48px;font-size:15px}
+body.waPend #nxs .nxsT,body.waPend #nxs .nxsS,body.waPend #nxs .nxsLk,body.waPend #nxs .nxsB{display:none!important}body.waPend #nxs .nxsW{margin-bottom:0}
+#itabs.itabs{position:static!important}
+body[data-nxd~=gPergi] #gPergi,body[data-nxd~=gTiba] #gTiba,body[data-nxd~=gPulang] #gPulang,body[data-nxd~=tripEnd] #tripEnd{display:none!important}
+#v-isi input,#v-isi select,#v-isi textarea,#v-isi button{scroll-margin-top:190px}
+</style>
 </body>
 </html>
