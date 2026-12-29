@@ -654,11 +654,11 @@ async function commit(r,id,meterOverride,terimaOverride){const all=await allEnt(
     const z={id:'kosong-'+id,jenis:'pelarasan',qty:-mine.baki,tarikh:newE.tarikh,lokasi:'Tangki kosong — dilapor pekerja (minyak shot)',lori:'',meter:'',penyerah:r.penyerah||'',penerima:'',by:r.by,approvedAt:t1};
     list=[...list,z];c=chain(list);mine=c.out.find(o=>o.e.id===id);const z2=c.out.find(o=>o.e.id===z.id);const {id:_z,...zb}=z;await db.collection(P('entri')).doc(z.id).set({...zb,baki:z2.baki,beza:''})}
   const {id:_x,...body}=newE;await db.collection(P('entri')).doc(id).set({...body,baki:mine.baki,beza:mine.beza});
-  await restate(list.map(x=>x.id===id?{...x,baki:mine.baki,beza:mine.beza}:x));setTimeout(xfRun,50)}
+  await restate(list.map(x=>x.id===id?{...x,baki:mine.baki,beza:mine.beza}:x));setTimeout(xfRun,50,TK)}
 /* pindahan automatik: KELUAR ke tanker lain → MASUK dalam lejar tanker itu */
-async function xfRun(){try{if(!window.XF||!owner)return;const all=await allEnt();
+async function xfRun(k0){try{if(!window.XF||!owner)return;const k=TKS[k0]?k0:TK,all=[];for(let i=0,cur='';i<30;i++){const s=await db.collection(k.toLowerCase()+'_entri').where('approvedAt','>',cur).orderBy('approvedAt','asc').limit(1000).get(),b=s.docs.map(d=>({id:d.id,...d.data()}));all.push(...b);if(b.length<1000)break;cur=b[b.length-1].approvedAt}
   const items=all.filter(e=>e.jenis==='keluar'&&window.XF.tkOf(e.lori)).map(e=>({sid:e.id,ke:e.lori,qty:has(e.sebenar)?num(e.sebenar):num(e.qty),tarikh:e.tarikh,at:e.approvedAt}));
-  const ch=await window.XF.sync(db,TK.toLowerCase(),items,TKS[TK].nama);if(ch&&ch.length)toast('Auto MASUK dikemas kini: '+ch.join(', '))}catch(e){}}
+  const ch=await window.XF.sync(db,k.toLowerCase(),items,TKS[k].nama);if(ch&&ch.length)toast('Auto MASUK dikemas kini: '+ch.join(', '))}catch(e){}}
 const errMsg=e=>e?.code==='invalid_argument'?'Tiada kebenaran menulis. Minta Azmi jemput anda sebagai Editor.':e?.code==='quota_exceeded'?'Pangkalan data penuh.':'Gagal: '+(e?.message||'cuba lagi');
 
 /* hantar rekod */
@@ -739,7 +739,7 @@ $('#lejT').addEventListener('click',async e=>{const mk=e.target.closest('[data-m
   const b=e.target.closest('[data-del]');if(!b||!owner||busy)return;const id=b.dataset.del;
   if(armed!==id){armed=id;clearTimeout(armT);armT=setTimeout(()=>{armed=null;renderLejar()},5000);renderLejar();return}
   armed=null;clearTimeout(armT);busy=true;b.disabled=true;
-  try{const all=await allEnt(),rest=all.filter(x=>x.id!==id),del=all.find(x=>x.id===id);await db.collection(P('entri')).doc(id).delete();await restate(rest);setTimeout(xfRun,50);
+  try{const all=await allEnt(),rest=all.filter(x=>x.id!==id),del=all.find(x=>x.id===id);await db.collection(P('entri')).doc(id).delete();await restate(rest);setTimeout(xfRun,50,TK);
     if(del?.reqId&&reqs.some(r=>r.id===del.reqId))await db.doc(P('requests')+'/'+del.reqId).update({status:'rejected',sebab:'Dipadam oleh Azmi'});
     toast('Rekod dipadam. Baki dan beza dikira semula.');queueSync()}catch(err){toast(errMsg(err))}busy=false});
 
@@ -803,7 +803,8 @@ async function runSync(){if(!owner||!mcp||!db)return;if(syncing){again=true;retu
     if(k===TK){const t=new Date().toLocaleTimeString('ms-MY',{hour:'2-digit',minute:'2-digit'});syncMsg(`Sync ${t}: ${rows.length} rekod, ${pl.length} lori ke ${sheetLink()}.${esc(ttMsg)}`,true)}}
   catch(e){const c=e?.code;syncMsg(c==='server_not_connected'||c==='selection_required'?'Google Sheets belum disambung. Tambah connector Google Sheets di tetapan Claude, kemudian tekan Sync.':c==='needs_reauth'?'Sambungan Google Sheets tamat. Sambung semula di tetapan Claude, kemudian tekan Sync.':c==='not_in_manifest'||c==='approval_required'?'Perlu kebenaran anda untuk guna Google Sheets. Tekan Sync dan pilih Allow.':c==='tool_error'?'Google Sheet menolak: '+String(e?.message||'').slice(0,160):'Sync tak berjaya ('+(c||'ralat')+'). Data dalam app selamat; tekan Sync untuk cuba lagi.')}
   syncing=false;$('#syncBtn').disabled=false;if(again){again=false;runSync()}}
-function queueSync(){if(!owner||!mcp)return;clearTimeout(syncT);syncT=setTimeout(runSync,400)}
+let nantiSync=false,kiraDO=0;
+function queueSync(){if(!owner||!mcp)return;clearTimeout(syncT);nantiSync=true;syncT=setTimeout(()=>{nantiSync=false;runSync()},400)}
 $('#syncBtn').addEventListener('click',runSync);
 $('#expBtn').addEventListener('click',async()=>{if(!owner||!mcp||!db)return toast('Hanya admin dalam Claude boleh eksport');const b=$('#expBtn'),m=$('#expMsg');b.disabled=true;m.className='hint';m.textContent='Sedang kumpul data…';
   try{const out={dibuat:new Date().toISOString(),docs:[]};const cols=['tetapan'];for(const k of Object.keys(TKS))for(const n of ['lori','entri','requests','trip'])cols.push(k.toLowerCase()+'_'+n);
@@ -857,7 +858,7 @@ async function makeDO(id,force){if(!owner||!mcp)return;const e=(await allEnt()).
   await db.collection(P('entri')).doc(id).update({doNo:no,doPdf:r.id});
   if(e.reqId){try{await db.doc(P('requests')+'/'+e.reqId).update({doNo:no,doPdf:r.id})}catch(_){}}
   return no}
-function queueDO(id){if(!owner||!mcp)return;setTimeout(async()=>{try{const no=await makeDO(id);if(no)toast('D.O. '+no+' siap. Tekan "Hantar D.O." untuk WhatsApp penerima.')}catch(err){toast('D.O. belum siap: '+(err?.message||err?.code||'ralat')+'. Cuba butang Buat D.O. di Lejar.')}},600)}
+function queueDO(id){if(!owner||!mcp)return;let buka=false;kiraDO++;const lepas=()=>{if(!buka){buka=true;kiraDO--}};setTimeout(lepas,45000);setTimeout(async()=>{try{const no=await makeDO(id);if(no)toast('D.O. '+no+' siap. Tekan "Hantar D.O." untuk WhatsApp penerima.')}catch(err){toast('D.O. belum siap: '+(err?.message||err?.code||'ralat')+'. Cuba butang Buat D.O. di Lejar.')}finally{lepas()}},600)}
 
 /* penghantaran (trip): keluar yard -> isi -> tiba di yard -> laporan WhatsApp */
 const p2=n=>String(n).padStart(2,'0');
@@ -1162,18 +1163,21 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
     const qv=+q>0&&+q<100000,nv=okNama($('#rPeng').value)&&okNama($('#rPene').value);
     if(q&&!qv)return[base+3,'❌ Kuantiti salah','Kuantiti mesti nombor lebih dari 0. Betulkan dulu.','✍️ Betulkan kuantiti',()=>{tab('isi');focus('#rQty')}];
     if(!(q&&nm&&sg&&qv&&nv))return[base+3,'⛽ Isi minyak, kemudian lengkapkan borang',(!q?'Kuantiti · ':'')+(!nm||!nv?'Nama penyerah & penerima (sekurang-kurangnya 2 huruf) · ':'')+(!sg?'Dua tandatangan':''),'⛽ Pergi ke borang',()=>{tab('isi');focus(!q?'#rQty':!nm?(!$('#rPeng').value.trim()?'#rPeng':'#rPene'):'#sgPeng');if(q&&nm&&!sg)setTimeout(()=>{const b=document.getElementById(pads.sgPeng.dirty?'sgPene':'sgPeng');const o=b&&b.closest('.sigbox').querySelector('.sgOpen');o&&o.click()},300)}];
+    if(has('#rFoto')){const tk=x=>String(x||'').toUpperCase().replace(/[^A-Z0-9]/g,''),w=window.__loriOk&&window.__loriOk===tk(lr);return[base+4,'📤 Hantar rekod',w?'⚠️ '+lr+' tiada dalam senarai genset. Kalau betul, tekan Hantar. Kalau salah, tukar no. lori.':'Gambar SELEPAS dah ada. Tekan untuk hantar rekod.','📤 Hantar rekod',()=>{tab('isi');window.__autoSlps=1;$('#rBtn').click()}]}
     return[base+4,'📷 Ambil gambar SELEPAS & hantar','Rekod akan dihantar sebaik gambar diambil.','📷 Ambil gambar SELEPAS',()=>{tab('isi');$('#rBtn').click()}]}
   function step(){{const dz=window.__drafStep&&window.__drafStep();if(dz)return dz}const yard=document.body.classList.contains('myard'),a=act(),isiLagi=!!$('#rLori').value.trim()||!!$('#rQty').value||has('#rFoto1')||has('#rFoto')||pads.sgPeng.dirty||pads.sgPene.dirty,done=!$('#waBox').hidden&&!isiLagi;
     if(jenis!=='keluar')return null;
     if(yard&&document.body.classList.contains('ydone')){const ds=window.__doneSite;return['✓',ds?'Penghantaran selesai ✅':'Selesai ✅',ds?'Hantar laporan ke group dengan butang hijau. Rekod terkini di bawah.':'Rekod dah dihantar. Lihat Rekod terkini di bawah.','➕ Isi lagi · Langkah 1',()=>{window.__doneSite=0;document.body.classList.remove('ydone');tab('gam');focus('#rLori')}]}
     if(yard){if(done)return['✓','Selesai ✅','Hantar gambar jika belum, kemudian isi seterusnya.','➕ Isi seterusnya',()=>{$('#nextFill').click()}];return fillSteps(0)}
+    if(!a&&!owner){const o=otherTrip();if(o)return['🔒','🔒 '+TKS[TK].nama+' sedang digunakan','Oleh '+String(o.pemandu||'pekerja lain').toUpperCase()+'. Pilih lori lain, atau tunggu dia tiba di yard.','🚛 Pilih lori lain',()=>{const f=document.getElementById('fkBar');if(f&&!document.body.classList.contains('fkTop'))f.click();else window.scrollTo(0,0)}]}
     if(!a){const t=(()=>{try{return myTrips().find(x=>x.status==='tamat'&&Date.now()-new Date(x.tamat).getTime()<36e5)}catch(e){}})();
       return[1,'🚚 Keluar yard','Isi nama pemandu dan senarai site, kemudian tekan Keluar yard.','🚚 Keluar yard',()=>{tab('perg');const pm=$('#tripPm');if(pm&&!pm.value.trim())focus('#tripPm');else if($('#tripStart').disabled)toast('Baki tangki 0 L. Minta Azmi kemas kini baki.');else $('#tripStart').click()}]}
     const gs=a.gerak||[],L=gs[gs.length-1],pl=a.plan||[],vis=new Set(gs.filter(g=>g.jenis==='pergi').map(g=>g.ke)),nx=pl.find(x=>!vis.has(x));
     if(!L||L.jenis==='tibaYard'){const g0=$('#gSite'),ty=g0&&g0.value.trim().toUpperCase(),tg=ty||nx;return[2,tg?'🚚 Bergerak ke '+tg:'📍 Ke site mana?',tg?'Tekan bila lori mula bergerak.':'Pilih dari senarai atau tulis sendiri.',tg?'🚚 Bergerak ke '+tg:'👇 Pilih site dulu',()=>{tab('perg');const g=$('#gSite');if(tg&&g){if(!g.value.trim())g.value=tg;$('#gPergi').click()}else if(g&&g.hidden)g.parentNode.scrollIntoView({block:'center'});else focus('#gSite')}]}
     if(L.jenis==='pergi')return[3,'📍 Dah sampai di '+L.ke+'?','Tekan bila tiba di site.','📍 Tiba di '+L.ke,()=>{tab('perg');$('#gTiba').click()}];
     if(L.jenis==='pulang')return['🏠','🏠 Dah sampai di yard?','Tekan bila tiba. Laporan penghantaran akan disediakan.','🏠 Tiba di yard',()=>{tab('perg');const b=$('#tripEnd');if(b){b.click();setTimeout(()=>b.click(),60)}}];
-    let doneHere=false;try{doneHere=L.jenis==='tiba'&&tripItems(a).some(r=>String(r.createdAt)>String(L.masa))&&!isiLagi}catch(e){}
+    if(L.jenis==='tiba'&&window.__lagi&&window.__lagi===L.masa)return fillSteps(3);
+    let doneHere=false;try{doneHere=L.jenis==='tiba'&&(tripItems(a).some(r=>String(r.createdAt)>String(L.masa))||(a.tiadaIsi||[]).some(x=>x&&x.site===L.ke&&String(x.masa)>=String(L.masa)))&&!isiLagi}catch(e){}
     if(doneHere&&!done){const g1=$('#gSite'),tg=(g1&&g1.value.trim().toUpperCase())||nx;if(tg)return['→','🚚 Bergerak ke '+tg,'Pengisian di '+L.ke+' dah siap.','🚚 Bergerak ke '+tg,()=>{tab('perg');const g=$('#gSite');if(g&&!g.value.trim())g.value=tg;$('#gPergi').click()}];return['→','🏠 Pulang ke yard?','Atau pilih site seterusnya di bawah.','🏠 Bergerak pulang',()=>{tab('perg');const b=$('#gPulang');b&&b.click()}]}
     if(done)return['→','Seterusnya: '+(nx?'ke '+nx:'pulang ke yard'),nx?'Masih ada site dalam senarai.':'Semua site dah siap.',nx?'🚚 Ke '+nx:'🏠 Pulang ke yard',()=>{const b=document.querySelector(nx?'[data-nx=site]':'[data-nx=yard]');if(b)b.click()}];
     const f=fillSteps(3);return f}
@@ -1201,8 +1205,8 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
   function naik(){try{if(X.hidden||!X.offsetParent)return;const e=document.activeElement;if(e&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName))return;if(X.getBoundingClientRect().top<=70)return;const p=X.previousElementSibling,y=(p?p.getBoundingClientRect().bottom:X.getBoundingClientRect().top)+scrollY;window.scrollTo(0,Math.max(0,y))}catch(x){}}
   function draw(){let st=null;try{st=step()}catch(e){}try{kunci(st)}catch(e){}{/* butang yang sama tak diulang di bawah */const s=st?String(st[4]):'',d=['tripStart','gPergi','gTiba','gPulang','tripEnd'].filter(i=>s.includes('#'+i));if(s.includes('#gPulang')||/#gSite/.test(s))d.push('gPergi');document.body.dataset.nxd=d.join(' ')}X.hidden=!st;if(!st)return;const [n,t,sub,btn]=st;const key=n+'|'+t;
     $('#nxsL').textContent=(typeof n==='number'?'Langkah '+n:n==='✓'?'Siap':'Seterusnya')+' · '+(document.body.classList.contains('myard')?'Isi di Yard':'Penghantaran ke Site');
-    $('#nxsT').textContent=t;$('#nxsS').textContent=sub||'';$('#nxsB').textContent=btn||'';X._go=st[4];X.classList.toggle('sama',t===btn);
-    if(key!==last){const L0=last;last=key;if(L0&&act()){setTimeout(naik,60);setTimeout(naik,650)}X.classList.remove('flash');void X.offsetWidth;X.classList.add('flash');try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}}
+    $('#nxsT').textContent=t;$('#nxsS').textContent=sub||'';$('#nxsB').textContent=btn||'';X._go=st[4];X.classList.toggle('sama',t===btn);{let l=document.getElementById('nxsLain');if(!l){l=document.createElement('button');l.type='button';l.id='nxsLain';X.appendChild(l);l.addEventListener('click',()=>{const k=l.dataset.k;if(k==='lagi'){$('#nextFill').click();window.__lagi=l.dataset.m;draw();window.__itab&&window.__itab('gam');setTimeout(naik,500)}else if(k==='tak'){window.__lagi='';draw()}else window.__sgPanel&&window.__sgPanel(null)})}let q=null;try{q=!owner&&window.__sgSemak?window.__sgSemak():null}catch(e){}let k='',x='';const A=act(),LL=A&&(A.gerak||[]).slice(-1)[0];if(q){k='sg';x=q.why==='sedang'?'Tersalah? Batal pengisian ini':'Tiada pengisian di site ini?'}else if(!owner&&LL&&LL.jenis==='tiba'){if(window.__lagi===LL.masa){k='tak';x='Tak jadi isi lagi'}else{k='lagi';x='➕ Isi genset lain di site ini'}l.dataset.m=LL.masa}l.dataset.k=k;l.hidden=!k;if(l.textContent!==x)l.textContent=x}
+    if(key!==last){const L0=last;last=key;if(act()&&LK.on&&LK.tab)setTimeout(()=>{try{const e=document.activeElement,c=document.querySelector('#itabs [aria-selected=true]');if(LK.tab&&c&&c.dataset.it!==LK.tab&&!(e&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName)))window.__itab(LK.tab)}catch(x){}},L0?500:0);if(L0&&act()){setTimeout(naik,60);setTimeout(naik,650)}X.classList.remove('flash');void X.offsetWidth;X.classList.add('flash');try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}}
   $('#nxsB').addEventListener('click',()=>{try{draw();X._go&&X._go()}catch(e){}setTimeout(draw,300)});
   ['input','change','click','pointerup'].forEach(ev=>document.addEventListener(ev,()=>setTimeout(draw,60),true));
   setInterval(draw,700);window.__nxDraw=draw;draw();
@@ -1308,6 +1312,9 @@ fotoSheet=function(L){const u=L.url||URL.createObjectURL(L.blobs[0]),w=document.
 
 /* butang WhatsApp dalam kad langkah */
 (function(){const W=document.getElementById('nxsW');if(!W)return;
+  {const KW='pms_wa_belum';let sedia=false;const simpan=()=>{if(!sedia)return;try{if(W.hidden)localStorage.removeItem(KW);else localStorage.setItem(KW,JSON.stringify({tk:TK,uid,t:Date.now(),w:$('#nxsWt').innerHTML,h:$('#nxsWb').href}))}catch(e){}};
+  new MutationObserver(simpan).observe(W,{attributes:true,attributeFilter:['hidden']});new MutationObserver(simpan).observe($('#nxsWb'),{attributes:true,attributeFilter:['href']});
+  setTimeout(()=>{try{const d=JSON.parse(localStorage.getItem(KW)||'null');if(d&&W.hidden&&d.tk===TK&&Date.now()-d.t<2*36e5&&/^https:\/\/wa\.me\//.test(d.h)){$('#nxsWt').innerHTML=d.w;$('#nxsWb').href=d.h;W.hidden=false}}catch(e){}sedia=true;simpan()},1200)}
   $('#nxsWb').addEventListener('click',()=>setTimeout(()=>{W.hidden=true},400));$('#nxsWx').addEventListener('click',()=>{W.hidden=true});
   const _rm=document.getElementById('wbar');if(_rm)_rm.remove();
   /* tunjuk langkah semasa dalam panel hantar gambar */
@@ -1566,7 +1573,7 @@ function applyTK(k){if(!TKS[k])k='WDK';try{window.__tkLeave&&window.__tkLeave(TK
   syncMsg(`Lejar, Masterlist, Senarai Pengisian dan Dashboard dalam ${sheetLink()} dikemas kini bila anda sahkan rekod.`,true);
   try{localStorage.setItem('tk',k)}catch(e){}
   trips=[];lori=[];reqs=[];ent=[];set={bakiAwal:0,meterAwal:0,tarikhAwal:'',baki:0,meter:0};armed=null;renderAll();if(listen)listen();try{window.__tkEnter&&window.__tkEnter(k)}catch(e){}}
-document.querySelectorAll('[data-tk]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.tk===TK)return;if(busy||syncing)return toast('Tunggu sekejap, sedang simpan…');applyTK(b.dataset.tk)}));
+document.querySelectorAll('[data-tk]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.tk===TK)return;if(busy||syncing||nantiSync||kiraDO>0)return toast('Tunggu sekejap, sedang siapkan D.O. dan Sheet '+TKS[TK].nama+'…');applyTK(b.dataset.tk)}));
 
 /* mula */
 setupPad('sgPeng');setupPad('sgPene');setupPad('sgAdm');$('#rTarikh').value=today();$('#pTarikh').value=today();$('#lBulan').value=thisMonth();
@@ -1598,7 +1605,7 @@ setupPad('sgPeng');setupPad('sgPene');setupPad('sgAdm');$('#rTarikh').value=toda
 
 /* penghantaran ke site: sembunyi bahagian atas sampai Tiba di yard */
 (function(){const V=document.getElementById('v-isi');if(!V)return;const B=document.body,H=document.querySelector('header.top');
-  const bar=document.createElement('button');bar.type='button';bar.id='fkBar';V.insertBefore(bar,V.firstChild);let j0=false;
+  const bar=document.createElement('button');bar.type='button';bar.id='fkBar';V.insertBefore(bar,V.firstChild);let j0=false,isiNama=false;
   const jalan=()=>{try{return !!myTrips().find(t=>t.status==='jalan')}catch(e){return false}};
   const buka=()=>B.classList.contains('fkTop');
   function kemas(){try{
@@ -1606,6 +1613,7 @@ setupPad('sgPeng');setupPad('sgPene');setupPad('sgAdm');$('#rTarikh').value=toda
     if(buka()&&(!fk||(j&&!j0)))B.classList.remove('fkTop');j0=j;
     if(B.classList.contains('fkJ')!==(j&&fk))B.classList.toggle('fkJ',j&&fk);
     if(B.classList.contains('fk')!==fk){B.classList.toggle('fk',fk);if(fk)window.scrollTo(0,0)}
+    if(j&&!isiNama){const e=document.getElementById('rPeng'),t=myTrips().find(x=>x.status==='jalan');if(e&&t&&document.activeElement!==e){isiNama=true;if(!e.value.trim())e.value=String(t.pemandu||'').toUpperCase()}}if(!j)isiNama=false;
     if(fk){const t='<span>🚚 Penghantaran ke Site<small><b>'+esc(TKS[TK].nama)+'</b> · baki '+fmt(bakiSekarang())+' L</small></span><i>'+(buka()?'▲ Sembunyi':'▼ Tunjuk atas')+'</i>';if(bar.dataset.t!==t){bar.dataset.t=t;bar.innerHTML=t}bar.setAttribute('aria-expanded',String(buka()))}
   }catch(e){}}
   bar.addEventListener('click',()=>{B.classList.toggle('fkTop');kemas();window.scrollTo(0,0)});
@@ -1652,10 +1660,10 @@ setupPad('sgPeng');setupPad('sgPene');setupPad('sgAdm');$('#rTarikh').value=toda
   const css=document.createElement('style');css.textContent='#sgPan{position:fixed;inset:0;z-index:100003;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}#sgPan>div{background:#fff;color:#0b1520;width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:18px 16px 26px;font-family:system-ui,sans-serif}#sgPan h3{margin:0 0 6px;font:900 21px system-ui}#sgPan p{margin:0 0 12px;font-size:15px;line-height:1.45}#sgPan .sgB{display:block;width:100%;min-height:50px;margin-top:8px;border:1px solid #cfd6de;border-radius:14px;background:#fff;color:#0b1520;font:800 16px system-ui}#sgPan .sgY{background:#ffc233;border-color:#ffc233}#sgPan .sgL{border:0;background:transparent;color:#5b6773}#sgPan label{display:block;margin-top:12px;font:700 13px system-ui;color:#5b6773}#sgPan textarea{width:100%;box-sizing:border-box;margin-top:4px;border:1px solid #cfd6de;border-radius:12px;padding:10px;font:16px system-ui;color:#0b1520;background:#fff}';
   document.head.appendChild(css);
   /* rekod berjaya dihantar (kotak WhatsApp muncul) = pengisian di site ini dah siap, walaupun server belum balas */
-  let okAt='';try{const W=document.getElementById('waBox');if(W)new MutationObserver(()=>{if(!W.hidden){const a=act(),gs=a&&a.gerak||[],L=gs[gs.length-1];if(L&&L.jenis==='tiba')okAt=String(L.masa)}}).observe(W,{attributes:true,attributeFilter:['hidden']})}catch(_){}
+  let okAt='';try{const W=document.getElementById('waBox');if(W)new MutationObserver(()=>{if(!W.hidden){const a=act(),gs=a&&a.gerak||[],L=gs[gs.length-1];window.__lagi='';if(L&&L.jenis==='tiba')okAt=String(L.masa)}}).observe(W,{attributes:true,attributeFilter:['hidden']})}catch(_){}
   /* laporan penghantaran: tunjuk site yang tiada pengisian dan sebabnya */
   try{const _tt=tripText;tripText=function(t){let x=_tt(t);const n=(t&&t.tiadaIsi)||[];if(n.length)x+='\n\n*TIADA PENGISIAN DI SITE*\n'+n.map(o=>'- '+String(o.site||'-').toUpperCase()+' : '+o.sebab).join('\n');return x}}catch(_){}
-  window.__sgPanel=btn=>{const s=semak();if(s)panel(s,btn||null)};
+  window.__sgSemak=semak;window.__sgPanel=btn=>{const s=semak();if(s)panel(s,btn||null)};
   /* ===== paparkan butang yang berkaitan sahaja (pekerja), supaya tak tersalah tekan ===== */
   (function(){
     const cs=document.createElement('style');cs.textContent='#tripBox .acts button,#tripBox #gPergi,#tripBox #gTiba,#tripBox #gPulang{min-height:56px;font-size:17px;font-weight:800;flex:1 1 100%}#tripBox .sgOnly{display:block}#sgNote{margin-top:12px;border:2px solid #ffc233;border-radius:14px;padding:12px;background:color-mix(in srgb,#ffc233 14%,transparent)}#sgNote b{display:block;font-size:16px;margin-bottom:4px}#sgNote button{display:block;width:100%;margin-top:8px;min-height:54px;border-radius:12px;font:800 16px system-ui}#sgNote .y{background:#ffc233;color:#0b1520;border:0}#sgNote .l{background:transparent;border:1px solid var(--line,#cfd6de);color:inherit;min-height:44px;font-size:14px;font-weight:700}#sgMore{margin-top:10px;background:transparent;border:0;color:var(--mut,#7b8794);font:700 13px system-ui;text-decoration:underline;min-height:36px}';
@@ -1771,6 +1779,18 @@ body[data-nxd~=tripStart] #tripStart,body[data-nxd~=gPergi] #gPergi,body[data-nx
 #v-isi input,#v-isi select,#v-isi textarea,#v-isi button{scroll-margin-top:190px}
 </style>
 <style id="fokusCss">
+#nxsLain{display:block;width:100%;min-height:38px;margin:4px 0 -4px;padding:4px;border:0;background:transparent;box-shadow:none;color:#d5dde6;font:600 14px system-ui,sans-serif;text-decoration:underline;cursor:pointer}#nxsLain[hidden],body.waPend #nxsLain{display:none!important}
+/* tulisan yang pudar */
+body.wk #tripWa1,body.wk #tripWa2{color:#04310f!important}body.wk .sgOpen small{color:#3b4a5c!important}
+body.wk .camBtn{color:#ffc233!important}body.wk .camBtn.alb{color:#fff!important}body.wk .camRow.ok .camBtn,body.wk .camBtn.ok{color:#137a3b!important}
+@media (prefers-color-scheme:dark){
+ body.wk #v-isi>h2,body.wk #cap1,body.wk #cap2,body.wk #v-isi label:has(#rKosong){color:#14202e!important}
+ body.wk #cap1,body.wk #cap2{background:#fdf0d0!important}
+ body.wk #v-isi .foto label:not(.camBtn),body.wk #fR label:not(.camBtn){color:#33415a!important}
+ body.wk #capNote,body.wk #rInfo{color:#4a5a6c!important}
+ body.wk #v-isi .seg button[aria-pressed=true]{background:#c0392b!important;color:#fff!important}
+ body.wk #modeSw button[aria-pressed=false]{color:#44546a!important}
+}
 /* penghantaran ke site: bahagian atas disembunyikan sampai Tiba di yard; tekan bar untuk tunjuk/sembunyi */
 body.fk:not(.fkTop) header.top,body.fk:not(.fkTop) #modeSw,body.fk:not(.fkTop) .pkChip[data-pk=mode]{display:none!important}
 body.fk #isiMode,body.fk .pkChip[data-pk=im]{display:none!important}
