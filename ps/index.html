@@ -17,13 +17,18 @@ iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#0b1520
 (function(){
 var APP='https://script.google.com/macros/s/AKfycbxbEfEYZOQgmjN5dzX-V7-u1loKPCuJTDKjiUsfOzX5Ezzz2NWN3s_dq-oupz8L5OcYfA/exec',K='ps_ikon_token';
 var ASAL=/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/;
+var DB=null;
+function kv(m,f){DB=DB||new Promise(function(ok,no){var r=indexedDB.open('ps_simpan',1);r.onupgradeneeded=function(){r.result.createObjectStore('k')};r.onsuccess=function(){ok(r.result)};r.onerror=function(){no(r.error)}});
+  return DB.then(function(d){return new Promise(function(ok,no){var t=d.transaction('k',m),q=f(t.objectStore('k'));t.oncomplete=function(){ok(q&&q.result)};t.onerror=t.onabort=function(){no(t.error)}})})}
 function buka(){var l=document.querySelector('iframe');if(l)l.remove();var f=document.createElement('iframe');f.title='Pengurus Stok';
   f.allow='camera;geolocation;clipboard-read;clipboard-write;web-share;fullscreen';f.src=APP;document.body.appendChild(f)}
 function baca(){try{return localStorage.getItem(K)}catch(e){return null}}
 window.addEventListener('message',function(e){var d=e.data;if(!d||!d.ps||!ASAL.test(e.origin)||!e.source)return;
   if(d.ps==='minta')e.source.postMessage({ps:'token',t:baca()},e.origin);
   else if(d.ps==='simpan'&&typeof d.t==='string'&&/^[0-9a-f-]{60,90}$/i.test(d.t))try{localStorage.setItem(K,d.t)}catch(_){}
-  else if(d.ps==='padam'){try{localStorage.removeItem(K)}catch(_){}if(d.semula)buka()}});
+  else if(d.ps==='kvGet'){var src=e.source,as=e.origin,bl=function(v){src.postMessage({ps:'kv',id:d.id,v:v||null},as)};try{kv('readonly',function(s){return s.get(String(d.k))}).then(bl,function(){bl(null)})}catch(_){bl(null)}}
+  else if(d.ps==='kvSet'&&typeof d.v==='string'&&d.v.length<2e7&&baca())try{kv('readwrite',function(s){s.put(d.v,String(d.k).slice(0,120))}).catch(function(){})}catch(_){}
+  else if(d.ps==='padam'){try{localStorage.removeItem(K)}catch(_){}try{kv('readwrite',function(s){s.clear()}).catch(function(){})}catch(_){}if(d.semula)buka()}});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(_){}
 buka();
 })();
