@@ -20,15 +20,44 @@ var ASAL=/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/;
 var DB=null;
 function kv(m,f){DB=DB||new Promise(function(ok,no){var r=indexedDB.open('ps_simpan',1);r.onupgradeneeded=function(){r.result.createObjectStore('k')};r.onsuccess=function(){ok(r.result)};r.onerror=function(){no(r.error)}});
   return DB.then(function(d){return new Promise(function(ok,no){var t=d.transaction('k',m),q=f(t.objectStore('k'));t.oncomplete=function(){ok(q&&q.result)};t.onerror=t.onabort=function(){no(t.error)}})})}
-function buka(){var l=document.querySelector('iframe');if(l)l.remove();var f=document.createElement('iframe');f.title='Pengurus Stok';
-  f.allow='camera;geolocation;clipboard-read;clipboard-write;web-share;fullscreen';f.src=APP;document.body.appendChild(f)}
+function ambil(k){try{return kv('readonly',function(s){return s.get(k)}).catch(function(){return null})}catch(e){return Promise.resolve(null)}}
 function baca(){try{return localStorage.getItem(K)}catch(e){return null}}
-window.addEventListener('message',function(e){var d=e.data;if(!d||!d.ps||!ASAL.test(e.origin)||!e.source)return;
-  if(d.ps==='minta')e.source.postMessage({ps:'token',t:baca()},e.origin);
+function rangka(src,nampak){var f=document.createElement('iframe');f.title='Pengurus Stok';f.allow='camera;geolocation;clipboard-read;clipboard-write;web-share;fullscreen';
+  if(!nampak)f.style.cssText='left:-9999px;top:0;width:360px;height:600px;visibility:hidden';f.src=src;document.body.appendChild(f);return f}
+/* mod laju: app (app.html) dibuka dari simpanan telefon; halaman Google disembunyikan sebagai penghantar data */
+var cepat=false,appF=null,jamF=null,jam=null,jaga=null,giliran=[],tunggu={},bil=0,kulit='';
+function buka(){document.querySelectorAll('iframe').forEach(function(x){x.remove()});clearInterval(jaga);cepat=false;appF=jamF=jam=null;
+  Object.keys(tunggu).forEach(function(i){tunggu[i].no('NetworkError: disambung semula')});giliran=[];tunggu={};
+  (baca()?ambil('shell1'):Promise.resolve(null)).then(function(h){
+    if(!h){rangka(APP,true);return}
+    cepat=true;kulit=h;jambatan();appF=rangka('app.html',true)})}
+function jambatan(){if(jamF)jamF.remove();jam=null;jamF=rangka(APP,false);var t=Date.now();clearInterval(jaga);jaga=setInterval(function(){if(jam){clearInterval(jaga);return}if(Date.now()-t>25000&&navigator.onLine)jambatan()},3000)}
+function hantar(x){tunggu[x.id]=x;jam.postMessage({ps:'rpc',id:x.id,fn:x.fn,a:x.a},jamAsal)}
+var jamAsal='';
+window.__rpc=function(fn,a){return new Promise(function(ok,no){var x={id:++bil,fn:fn,a:JSON.parse(JSON.stringify(a)),ok:ok,no:no};
+  x.t=setTimeout(function(){if(tunggu[x.id])delete tunggu[x.id];giliran=giliran.filter(function(y){return y!==x});no('NetworkError: server tidak menjawab')},90000);
+  if(jam)hantar(x);else giliran.push(x)})};
+/* asingkan simpanan app ini daripada app minyak pekerja (laman yang sama) */
+var SUNTIK='<scr'+'ipt>('+function(){var W=window,L=W.localStorage,P='psk:';function S(st){return{getItem:function(k){return st.getItem(P+k)},setItem:function(k,v){st.setItem(P+k,v)},removeItem:function(k){st.removeItem(P+k)},
+    key:function(i){return ks()[i]||null},clear:function(){ks().forEach(function(k){st.removeItem(P+k)})},get length(){return ks().length}};
+    function ks(){var a=[];for(var i=0;i<st.length;i++){var k=st.key(i);if(k&&k.indexOf(P)===0)a.push(k.slice(P.length))}return a}}
+  try{Object.defineProperty(W,'localStorage',{value:S(L),configurable:true});Object.defineProperty(W,'sessionStorage',{value:S(W.sessionStorage),configurable:true})}catch(e){}
+  try{var o=IDBFactory.prototype.open;if(!o.psk){IDBFactory.prototype.open=function(n,v){n=String(n).indexOf(P)===0?n:P+n;return v===undefined?o.call(this,n):o.call(this,n,v)};IDBFactory.prototype.open.psk=1}}catch(e){}}+')()</scr'+'ipt>';
+var RUN='<scr'+'ipt>window.__CEPAT=1;window.__SUNTIK=parent.__suntik;window.google={script:{run:('+function(){function mk(ok,no){return new Proxy({},{get:function(_,k){
+    if(k==='withSuccessHandler')return function(f){return mk(f,no)};if(k==='withFailureHandler')return function(f){return mk(ok,f)};if(k==='withUserObject')return function(){return mk(ok,no)};
+    return function(){parent.__rpc(String(k),[].slice.call(arguments)).then(function(v){ok&&ok(v)},function(e){no&&no(new Error(String(e)))})}}})}return mk()}+')()}};</scr'+'ipt>';
+window.__suntik=SUNTIK;
+window.__kulit=function(){var h=kulit,d=/^\s*<!doctype[^>]*>/i.exec(h);return Promise.resolve((d?d[0]:'<!DOCTYPE html>')+SUNTIK+RUN+(d?h.slice(d[0].length):h))};
+window.addEventListener('message',function(e){var d=e.data;if(!d||!d.ps||!e.source)return;
+  var dApp=!!appF&&e.origin===location.origin&&e.source===appF.contentWindow,dG=ASAL.test(e.origin);if(!dApp&&!dG)return;
+  if(d.ps==='minta'){if(dG&&cepat)e.source.postMessage({ps:'token',jambatan:true},e.origin);else e.source.postMessage({ps:'token',t:baca()},e.origin)}
+  else if(d.ps==='sedia'){if(dG&&cepat){jam=e.source;jamAsal=e.origin;var g=giliran;giliran=[];g.forEach(hantar)}}
+  else if(d.ps==='hasil'){if(dG&&e.source===jam){var x=tunggu[d.id];if(x){delete tunggu[d.id];clearTimeout(x.t);d.ok?x.ok(d.v):x.no(d.v)}}}
+  else if(dG&&cepat)return;
   else if(d.ps==='simpan'&&typeof d.t==='string'&&/^[0-9a-f-]{60,90}$/i.test(d.t))try{localStorage.setItem(K,d.t)}catch(_){}
-  else if(d.ps==='kvGet'){var src=e.source,as=e.origin,bl=function(v){src.postMessage({ps:'kv',id:d.id,v:v||null},as)};try{kv('readonly',function(s){return s.get(String(d.k))}).then(bl,function(){bl(null)})}catch(_){bl(null)}}
+  else if(d.ps==='kvGet'){var src=e.source,as=e.origin;ambil(String(d.k)).then(function(v){src.postMessage({ps:'kv',id:d.id,v:v||null},as)})}
   else if(d.ps==='kvSet'&&typeof d.v==='string'&&d.v.length<2e7&&baca())try{kv('readwrite',function(s){s.put(d.v,String(d.k).slice(0,120))}).catch(function(){})}catch(_){}
-  else if(d.ps==='padam'){try{localStorage.removeItem(K)}catch(_){}try{kv('readwrite',function(s){s.clear()}).catch(function(){})}catch(_){}if(d.semula)buka()}});
+  else if(d.ps==='padam'){var ada=baca();try{localStorage.removeItem(K)}catch(_){}try{kv('readwrite',function(s){s.clear()}).catch(function(){})}catch(_){}if(d.semula||(cepat&&ada))setTimeout(buka,300)}});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(_){}
 buka();
 })();
