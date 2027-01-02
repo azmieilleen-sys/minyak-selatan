@@ -11,7 +11,9 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>html,body{margin:0;height:100%;background:#0b1520;overflow:hidden}
 iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#0b1520}
-#b{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#cbd8e6;font:700 18px system-ui,sans-serif}</style>
+#b{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#cbd8e6;font:700 18px system-ui,sans-serif}#nt{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:9;max-width:440px;margin:auto;background:#fff;color:#0f2233;border-radius:18px;padding:16px;box-shadow:0 12px 40px rgba(0,0,0,.45);font:400 16px/1.4 system-ui,sans-serif}
+#nt b{font-size:18px}#nt p{margin:6px 0 12px;overflow-wrap:anywhere}#nt div{display:flex;gap:10px}#nt button{flex:1;min-height:48px;border:0;border-radius:12px;font:700 16px system-ui,sans-serif;background:#e6ebf1;color:#0f2233}#nt #ntY{background:#0f7a4f;color:#fff}#nt button:disabled{opacity:.55}
+</style>
 </head><body><div id="b">Membuka Pengurus Stok…</div>
 <script>
 (function(){
@@ -30,7 +32,7 @@ function buka(){document.querySelectorAll('iframe').forEach(function(x){x.remove
   Object.keys(tunggu).forEach(function(i){tunggu[i].no('NetworkError: disambung semula')});giliran=[];tunggu={};
   (baca()?ambil('shell1'):Promise.resolve(null)).then(function(h){
     if(!h){rangka(APP,true);return}
-    cepat=true;kulit=h;jambatan();appF=rangka('app.html',true)})}
+    cepat=true;kulit=h;jambatan();var hv=/^#([a-z0-9-]{2,30})$/.exec(location.hash);appF=rangka('app.html'+(hv?'#'+hv[1]:''),true);if(hv)history.replaceState(null,'',location.pathname)})}
 function jambatan(){if(jamF)jamF.remove();jam=null;jamF=rangka(APP,false);var t=Date.now();clearInterval(jaga);jaga=setInterval(function(){if(jam){clearInterval(jaga);return}if(Date.now()-t>25000&&navigator.onLine)jambatan()},3000)}
 function hantar(x){tunggu[x.id]=x;jam.postMessage({ps:'rpc',id:x.id,fn:x.fn,a:x.a},jamAsal)}
 var jamAsal='';
@@ -51,13 +53,36 @@ window.__kulit=function(){var h=kulit,d=/^\s*<!doctype[^>]*>/i.exec(h);return Pr
 window.addEventListener('message',function(e){var d=e.data;if(!d||!d.ps||!e.source)return;
   var dApp=!!appF&&e.origin===location.origin&&e.source===appF.contentWindow,dG=ASAL.test(e.origin);if(!dApp&&!dG)return;
   if(d.ps==='minta'){if(dG&&cepat)e.source.postMessage({ps:'token',jambatan:true},e.origin);else e.source.postMessage({ps:'token',t:baca()},e.origin)}
-  else if(d.ps==='sedia'){if(dG&&cepat){jam=e.source;jamAsal=e.origin;var g=giliran;giliran=[];g.forEach(hantar)}}
+  else if(d.ps==='sedia'){if(dG&&cepat){jam=e.source;jamAsal=e.origin;var g=giliran;giliran=[];g.forEach(hantar);setTimeout(notif,3000)}}
   else if(d.ps==='hasil'){if(dG&&e.source===jam){var x=tunggu[d.id];if(x){delete tunggu[d.id];clearTimeout(x.t);d.ok?x.ok(d.v):x.no(d.v)}}}
   else if(dG&&cepat)return;
   else if(d.ps==='simpan'&&typeof d.t==='string'&&/^[0-9a-f-]{60,90}$/i.test(d.t))try{localStorage.setItem(K,d.t)}catch(_){}
   else if(d.ps==='kvGet'){var src=e.source,as=e.origin;ambil(String(d.k)).then(function(v){src.postMessage({ps:'kv',id:d.id,v:v||null},as)})}
   else if(d.ps==='kvSet'&&typeof d.v==='string'&&d.v.length<2e7&&baca())try{kv('readwrite',function(s){s.put(d.v,String(d.k).slice(0,120))}).catch(function(){})}catch(_){}
   else if(d.ps==='padam'){var ada=baca();try{localStorage.removeItem(K)}catch(_){}try{kv('readwrite',function(s){s.clear()}).catch(function(){})}catch(_){}if(d.semula||(cepat&&ada))setTimeout(buka,300)}});
+/* ---------- notifikasi ---------- */
+var kunci=null,KN='ps_ikon_ntf';
+function pergi(v){if(!v||!appF)return;try{appF.contentWindow.location.hash=v}catch(e){}}
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(function(){});navigator.serviceWorker.addEventListener('message',function(e){if(e.data&&e.data.ps==='pergi')pergi(e.data.v)})}
+function u8(s){s=s.replace(/-/g,'+').replace(/_/g,'/');var b=atob(s),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a}
+function b64u(buf){return btoa(String.fromCharCode.apply(null,new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function peranti(){var u=navigator.userAgent;return /iPhone/.test(u)?'iPhone':/iPad/.test(u)?'iPad':/Android/.test(u)?'Android':'Komputer'}
+function langgan(){return navigator.serviceWorker.ready.then(function(r){return r.pushManager.getSubscription().then(function(s){
+    if(s&&s.options&&s.options.applicationServerKey&&b64u(s.options.applicationServerKey)!==kunci)return s.unsubscribe().then(function(){return null});return s}).then(function(s){return s||r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(kunci)})})})
+  .then(function(s){return __rpc('apiPushDaftar',[baca(),JSON.stringify(s),peranti()])}).then(function(id){try{localStorage.setItem(KN,id+'|'+Date.now())}catch(e){}return id})}
+function notif(){if(kunci||!cepat||!('PushManager' in window)||!('Notification' in window)||!('serviceWorker' in navigator)||Notification.permission==='denied')return;
+  __rpc('apiPushKunci',[baca()]).then(function(k){if(!/^[\w-]{87}$/.test(k))return;kunci=k;var x='';try{x=localStorage.getItem(KN)||''}catch(e){}
+    if(Notification.permission==='granted'&&x.indexOf('push_')===0){if(Date.now()-(+x.split('|')[1]||0)>864e5)langgan().catch(function(){});return}
+    if(x.indexOf('nanti|')===0&&Date.now()-(+x.split('|')[1])<3*864e5)return;papan()},function(){})}
+function papan(){if(document.getElementById('nt'))return;var d=document.createElement('div');d.id='nt';d.setAttribute('role','dialog');d.setAttribute('aria-label','Notifikasi');
+  d.innerHTML='<b>🔔 Notifikasi Pengurus Stok</b><p>Terima notifikasi terus di fon ini, walaupun app ditutup.</p><div><button type="button" id="ntY">Hidupkan</button><button type="button" id="ntN">Nanti</button></div>';document.body.appendChild(d);
+  var P=d.querySelector('p'),Y=d.querySelector('#ntY'),N=d.querySelector('#ntN'),siap=false;
+  N.onclick=function(){if(!siap)try{if((localStorage.getItem(KN)||'').indexOf('push_')!==0)localStorage.setItem(KN,'nanti|'+Date.now())}catch(e){}d.remove()};
+  Y.onclick=function(){Y.disabled=true;P.textContent='Tekan Benarkan (Allow) bila fon bertanya…';
+    Promise.resolve(Notification.requestPermission()).then(function(r){if(r!=='granted')throw new Error('Kebenaran tidak diberi. Hidupkan di Tetapan fon > Notifikasi > Pengurus Stok.');P.textContent='Mendaftar fon ini…';return langgan()})
+    .then(function(id){P.textContent='Menghantar notifikasi percubaan…';return __rpc('apiPushUji',[baca(),id])})
+    .then(function(r){if(r&&r.kod>=200&&r.kod<300){siap=true;P.textContent='✅ Siap! Notifikasi percubaan dah dihantar. Ia patut keluar sekejap lagi.';Y.remove();N.textContent='Tutup'}else throw new Error('Tak dapat hantar (kod '+(r&&r.kod)+') '+(r&&r.ralat||''))})
+    .catch(function(e){P.textContent='❌ '+String(e&&e.message||e).slice(0,260);Y.disabled=false;Y.textContent='Cuba lagi'})}}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(_){}
 buka();
 })();
